@@ -25,3 +25,7 @@
 !/download/
 !/download/WALL-E-Remastered-Setup.exe
 !/download/SHA256.txt
+!/docs/screenshots/
+!/docs/screenshots/*.jpg
+!/docs/screenshots/full/
+!/docs/screenshots/full/*.png

@@ -8,6 +8,21 @@
 
 [**Скачать установщик 0.19.1 для Windows x64**](https://github.com/Johnnyfuse/WALL-E-Remastered/raw/refs/heads/main/download/WALL-E-Remastered-Setup.exe) · [SHA-256](download/SHA256.txt) · [Руководство](docs/PLAYER-GUIDE.md) · [Все изменения](CHANGELOG.txt) · [Сборка из исходников](docs/BUILD.md)
 
+## Оригинал и Remastered
+
+Слева — оригинальная версия Steam, справа — мод. Нажмите на снимок, чтобы открыть PNG в разрешении **2560 × 1440**. Кадры сделаны в разных запусках, поэтому поза ВАЛЛ-И, частицы и положение камеры могут немного отличаться.
+
+| Оригинал Steam | WALL-E Remastered |
+| :---: | :---: |
+| [![Коридор «Аксиомы» в оригинальной игре](docs/screenshots/axiom-steam.jpg)](docs/screenshots/full/axiom-steam.png) | [![Коридор «Аксиомы» с отражениями на полу и мягкими тенями](docs/screenshots/axiom-018.jpg)](docs/screenshots/full/axiom-018.png) |
+| **«Аксиома»** · коридор | **0.18** · отражения на полу и тень под гусеницами |
+| [![Площадка на Земле в оригинальной игре](docs/screenshots/earth-steam.jpg)](docs/screenshots/full/earth-steam.png) | [![ВАЛЛ-И на Земле с обновлёнными материалами](docs/screenshots/earth-016.jpg)](docs/screenshots/full/earth-016.png) |
+| **Земля** · площадка у окон | **0.16** · фактура пола и освещение корпуса |
+
+[**Открыть галерею**](docs/GALLERY.md) · Полёт ЕВЫ, свет в тоннеле, наклейки на роботах и сравнение режима «Текстуры ×2».
+
+## Лаунчер и мастерская
+
 ![Лаунчер 0.19.1 с мастерской ВАЛЛ-И, профилями графики и кнопкой запуска через Steam](docs/launcher.png)
 
 ## Что изменилось
