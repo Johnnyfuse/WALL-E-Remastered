@@ -1,0 +1,303 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
+    Title="WALL-E Remastered" WindowStyle="None" ResizeMode="CanMinimize" Background="#10161B" WindowStartupLocation="CenterScreen"
+    FontFamily="Segoe UI" Foreground="#EFF4F5" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" Width="1060" Height="680">
+<Window.Resources>
+ <SolidColorBrush x:Key="Amber" Color="#FFBD40"/>
+ <SolidColorBrush x:Key="Ice" Color="#82DFED"/>
+ <DrawingBrush x:Key="Hazard" TileMode="Tile" Viewport="0,0,19,12" ViewportUnits="Absolute" Viewbox="0,0,19,12" ViewboxUnits="Absolute">
+  <DrawingBrush.Drawing><DrawingGroup>
+   <GeometryDrawing Brush="#182025" Geometry="M0 0H19V12H0Z"/>
+   <GeometryDrawing Brush="#F2AB32" Geometry="M-1 0H8L0 12H-9Z M18 0H27L19 12H10Z"/>
+  </DrawingGroup></DrawingBrush.Drawing>
+ </DrawingBrush>
+ <Style TargetType="Button">
+  <Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/>
+  <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#CCDADE"/>
+  <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Padding" Value="10,5"/><Setter Property="FontSize" Value="14"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="box" CornerRadius="5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#FFE0A6"/><Setter TargetName="box" Property="Opacity" Value=".88"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="box" Property="Opacity" Value=".62"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="White"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value=".46"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="RadioButton">
+  <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="2"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+   <Border x:Name="box" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontSize="14" TextElement.FontWeight="SemiBold" TextElement.Foreground="{TemplateBinding Foreground}"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="Background" Value="#27353D"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="box" Property="Background" Value="#FFC354"/><Setter Property="Foreground" Value="#171B1F"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="White"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+  <Setter Property="Foreground" Value="#BFCCD1"/>
+ </Style>
+ <Style x:Key="Bar" TargetType="RepeatButton">
+  <Setter Property="Focusable" Value="False"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+   <Grid Background="Transparent"><Border Height="5" VerticalAlignment="Center" CornerRadius="2" Background="{TemplateBinding Background}"/></Grid>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="Slider">
+  <Setter Property="Minimum" Value="0"/><Setter Property="Maximum" Value="150"/><Setter Property="SmallChange" Value="5"/><Setter Property="LargeChange" Value="10"/>
+  <Setter Property="TickFrequency" Value="5"/><Setter Property="IsSnapToTickEnabled" Value="True"/><Setter Property="IsMoveToPointEnabled" Value="True"/>
+  <Setter Property="Height" Value="34"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+   <Grid Background="Transparent">
+    <Track x:Name="PART_Track" VerticalAlignment="Center" Height="30">
+     <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Bar}" Background="{StaticResource Ice}"/></Track.DecreaseRepeatButton>
+     <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Bar}" Background="#3C4A52"/></Track.IncreaseRepeatButton>
+     <Track.Thumb><Thumb Width="15" Height="21"><Thumb.Template><ControlTemplate TargetType="Thumb">
+      <Border CornerRadius="3" Background="#C6F6FB" BorderBrush="#B3E8F2" BorderThickness="1"><Rectangle Width="2" Height="9" Fill="#406675"/></Border>
+     </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    </Track>
+    <Border x:Name="ring" CornerRadius="3" IsHitTestVisible="False" BorderThickness="1" BorderBrush="Transparent"/>
+   </Grid>
+   <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ring" Property="BorderBrush" Value="#70BDCF"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="CheckBox">
+  <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="15"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+   <Grid x:Name="body" Background="Transparent" Height="34">
+    <ContentPresenter TextElement.Foreground="#E3ECEF" VerticalAlignment="Center"/>
+    <Border x:Name="track" Width="40" Height="21" CornerRadius="11" Padding="3" Background="#47535B" HorizontalAlignment="Right">
+     <Ellipse x:Name="dot" Width="15" Fill="#E3ECEF" HorizontalAlignment="Left"/>
+    </Border>
+   </Grid>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="track" Property="Background" Value="{StaticResource Ice}"/><Setter TargetName="dot" Property="Fill" Value="#14252E"/><Setter TargetName="dot" Property="HorizontalAlignment" Value="Right"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="body" Property="Background" Value="#32404C"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Background" Value="#27343C"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="body" Property="Opacity" Value=".45"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Caption" TargetType="TextBlock">
+  <Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#9CB0B9"/>
+ </Style>
+</Window.Resources>
+<Viewbox Stretch="Uniform">
+ <Border x:Name="Shell" Width="1060" Height="680" BorderBrush="#45545C" BorderThickness="1" Background="#171F25">
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/><RowDefinition Height="54"/></Grid.RowDefinitions>
+   <Grid x:Name="Titlebar" Background="#10161A">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+     <Path Fill="#FFB936" Data="M0,17 L7,0 H13 L6,17 Z M10,17 L17,0 H23 L16,17 Z M20,17 L27,0 H33 L26,17 Z"/>
+     <TextBlock Text="WALL-E" Margin="13,0,7,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+     <TextBlock Text="REMASTERED" FontSize="13" FontWeight="SemiBold" Foreground="#A7BAC4" VerticalAlignment="Center"/>
+     <TextBlock Text="  /  0.19.1" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,6,4">
+     <Button Name="DevSwitch" Content="‹/›   Разработчик" Foreground="#8FE4F3" Background="#192932" BorderBrush="#36525F" Margin="0,1,14,1" Padding="15,2" ToolTip="Выбор уровня и условий запуска"/>
+     <Button Name="Minimize" Width="42" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 6 H13"/></Button>
+     <Button Name="Quit" Width="42" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 0 L12 12 M0 12 L12 0"/></Button>
+    </StackPanel>
+   </Grid>
+   <Grid Name="HomePanel" Grid.Row="1">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="420"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Grid ClipToBounds="True" Background="#1A2226">
+     <Grid VerticalAlignment="Top" Height="447" Background="#10181E">
+      <Grid.RowDefinitions><RowDefinition Height="69"/><RowDefinition Height="245"/><RowDefinition Height="133"/></Grid.RowDefinitions>
+      <TextBlock Text="Мастерская" FontWeight="SemiBold" FontSize="24" VerticalAlignment="Center" Margin="27,6,0,0"/>
+      <Border Background="#0B1115" CornerRadius="6" HorizontalAlignment="Right" BorderBrush="#2C3E48" BorderThickness="1" Width="192" Height="38" Margin="0,6,26,0" Padding="1">
+       <UniformGrid Columns="2"><RadioButton Name="Unit0" GroupName="Unit" Content="ВАЛЛ-И"/><RadioButton Name="Unit1" GroupName="Unit" Content="ЕВА"/></UniformGrid>
+      </Border>
+      <Grid Grid.Row="1" ClipToBounds="True">
+       <Grid.Background><RadialGradientBrush RadiusX=".65" RadiusY=".74"><GradientStop Offset="0" Color="#315863"/><GradientStop Offset="1" Color="#10181E"/></RadialGradientBrush></Grid.Background>
+       <Rectangle Opacity=".22"><Rectangle.Fill><DrawingBrush TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,24,24" ViewboxUnits="Absolute" Viewbox="0,0,24,24">
+        <DrawingBrush.Drawing><GeometryDrawing Brush="#6898A5" Geometry="M0 0H24V0.6H0Z M0 0H0.6V24H0Z"/></DrawingBrush.Drawing>
+       </DrawingBrush></Rectangle.Fill></Rectangle>
+       <Ellipse Height="45" Width="270" Stroke="#428BA0" VerticalAlignment="Bottom" Margin="0,0,0,6" Fill="#331A667D"/>
+       <Ellipse Height="38" Width="244" Stroke="#76D3E9" StrokeDashArray="8 4" Opacity=".8" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+       <Ellipse Width="223" Height="39" VerticalAlignment="Bottom" Margin="0,0,0,11"><Ellipse.Fill><RadialGradientBrush><GradientStop Offset="0" Color="#E000080D"/><GradientStop Offset="1" Color="#00172B33"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+       <Path HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#629099" StrokeThickness="1.5" Data="M0 14V0H14 M342 0H356V14 M0 203V217H14 M342 217H356V203"/>
+       <Viewport3D Name="Scene" IsHitTestVisible="False"/>
+       <Grid Name="Orbit" Background="Transparent" Cursor="SizeWE" Focusable="True" ToolTip="Вращайте модель мышью. Колесо меняет масштаб, двойной щелчок возвращает исходный вид."/>
+       <TextBlock Name="Unavailable" TextAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+       <StackPanel HorizontalAlignment="Right" Margin="0,0,29,0" VerticalAlignment="Center">
+        <Button Name="ZoomIn" Content="+" Padding="0" Width="30" Height="31" FontSize="20" ToolTip="Приблизить"/>
+        <Button Name="Home" Padding="0" Width="30" Height="31" ToolTip="Сбросить ракурс"><Path Stroke="#A1D4DD" StrokeThickness="1.5" Data="M2 7 A6 6 0 1 1 4 13 M2 1V7H8"/></Button>
+        <Button Name="ZoomOut" Content="−" Padding="0" Width="30" Height="31" FontSize="20" ToolTip="Отдалить"/>
+       </StackPanel>
+       <TextBlock Text="↔ 360°" Margin="44,22,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="#9BD9E3" FontSize="13" IsHitTestVisible="False"/>
+      </Grid>
+      <Grid Grid.Row="2" Margin="29,3,29,0">
+       <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="53"/><RowDefinition Height="43"/></Grid.RowDefinitions>
+       <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="НАКЛЕЙКИ"/>
+       <Button Name="Import" Content="PNG ↑" Foreground="#94DBE8" Padding="4,0" FontSize="12" HorizontalAlignment="Left" Margin="82,1,0,1" ToolTip="Загрузить или заменить собственную наклейку" AutomationProperties.Name="Импорт PNG"/>
+       <TextBlock Name="StickerName" HorizontalAlignment="Right" MaxWidth="215" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#A6DCE2" FontSize="13"/>
+       <UniformGrid Name="Stickers" Grid.Row="1" Columns="7"/>
+       <Grid Grid.Row="2" Margin="3,0">
+        <Border HorizontalAlignment="Left" Width="166" Height="33" Background="#0A1217" BorderBrush="#32424A" BorderThickness="1" CornerRadius="5">
+         <UniformGrid Columns="2"><RadioButton Name="Front" Content="Спереди" GroupName="Side"/><RadioButton Name="Back" Content="Сзади" GroupName="Side"/></UniformGrid>
+        </Border>
+        <TextBlock Text="Размер" Margin="184,0,0,0" VerticalAlignment="Center" Foreground="#BDCFD5" FontSize="13"/>
+        <Slider Name="Scale" Minimum="50" Maximum="120" Margin="241,0,0,0" AutomationProperties.Name="Размер наклейки"/>
+       </Grid>
+      </Grid>
+     </Grid>
+     <Grid Margin="32,0,32,29" VerticalAlignment="Bottom">
+      <StackPanel>
+       <Button Name="Play" Height="67" Foreground="#1B1916" BorderThickness="1" BorderBrush="#FFE3A4" AutomationProperties.Name="Играть">
+        <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFD168" Offset="0"/><GradientStop Color="#FFAB25" Offset="1"/></LinearGradientBrush></Button.Background>
+        <StackPanel Orientation="Horizontal"><Path Fill="#252019" VerticalAlignment="Center" Data="M0 0 L17 11 L0 22Z" Margin="0,1,15,0"/>
+         <TextBlock Name="PlayTitle" Text="ИГРАТЬ" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel>
+       </Button>
+       <TextBlock Name="Edition" Text="ЗАПУСК ЧЕРЕЗ STEAM" Foreground="#A5B4BE" HorizontalAlignment="Center" FontFamily="Consolas" FontSize="13" Margin="0,11,0,0"/>
+      </StackPanel>
+     </Grid>
+     <Rectangle Width="1" HorizontalAlignment="Right" Fill="#51606A"/>
+    </Grid>
+    <Grid Grid.Column="1" Margin="36,22,36,16" Name="Controls">
+     <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="66"/><RowDefinition Height="230"/><RowDefinition Height="152"/><RowDefinition/></Grid.RowDefinitions>
+     <TextBlock Text="Графика" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Button Name="Reset" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,6" ToolTip="Вернуть значения полного профиля">
+      <StackPanel Orientation="Horizontal"><Path Stroke="#AFC5D0" StrokeThickness="1.6" Data="M1 6 A7 7 0 1 1 1 11 M1 1V6H6" VerticalAlignment="Center" Margin="0,0,9,0"/><TextBlock Text="Сбросить"/></StackPanel>
+     </Button>
+     <Border Grid.Row="1" CornerRadius="6" Background="#0E151A" BorderThickness="1" BorderBrush="#33424B" Height="48" Padding="2">
+      <UniformGrid Rows="1" Columns="4">
+       <RadioButton Name="P0" Content="Экономный"/><RadioButton Name="P1" Content="Баланс"/><RadioButton Name="P2" Content="Полный"/><RadioButton Name="P3" Content="Свой"/>
+      </UniformGrid>
+     </Border>
+     <Grid Grid.Row="2" Margin="0,10,0,0">
+      <Grid.RowDefinitions><RowDefinition Height="27"/><RowDefinition/></Grid.RowDefinitions>
+      <TextBlock Text="ИНТЕНСИВНОСТЬ" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+      <TextBlock Name="SaveInfo" Style="{StaticResource Caption}" FontWeight="Normal" Foreground="#86CFBA" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <UniformGrid Rows="6" Columns="1" Grid.Row="1" Name="Rows"/>
+     </Grid>
+     <StackPanel Grid.Row="3" Margin="0,8,0,0">
+      <Rectangle Fill="#36434B" Height="1" Margin="0,0,0,5"/>
+      <CheckBox Name="HD" Content="Текстуры ×2"/>
+      <CheckBox Name="Temporal" Content="Стабилизация света и SSR"/>
+      <CheckBox Name="Bounce" Content="Глобальный свет (SSGI)"/>
+      <CheckBox Name="AO" Content="Затенение в углублениях (SSAO)"/>
+     </StackPanel>
+     <Border Grid.Row="4" Background="#10191F" CornerRadius="5" Padding="13,0" Margin="0,6,0,0">
+      <DockPanel VerticalAlignment="Center"><TextBlock Text="i" FontWeight="Bold" Foreground="#84D7EA" Margin="0,0,12,0" VerticalAlignment="Center"/>
+       <TextBlock Name="Hint" Foreground="#B6C9D2" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </Grid>
+   <Border Grid.Row="2" BorderBrush="#3C474D" BorderThickness="0,1,0,0" Background="#10161A">
+    <Grid Margin="20,0">
+     <StackPanel Orientation="Horizontal">
+      <Ellipse Name="Led" Fill="#6EE4BC" Width="8" Height="8" Margin="0,0,11,0"/>
+      <TextBlock Name="State" VerticalAlignment="Center" MaxWidth="730" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="#C9D9DE"/>
+     </StackPanel>
+     <Button Name="Recover" Content="Восстановить файлы" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Убрать временный модуль и вернуть исходные файлы после сбоя"/>
+    </Grid>
+   </Border>
+   <Rectangle Grid.Row="1" Fill="{StaticResource Hazard}" Height="7" HorizontalAlignment="Left" Width="420" VerticalAlignment="Top" IsHitTestVisible="False"/>
+   <Grid Name="DevPanel" Grid.Row="1" Background="#171F25" Visibility="Collapsed">
+    <Grid.Resources>
+     <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="13"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+       <Grid Background="#10181E" Margin="4,0,0,0">
+        <Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+         <Track.DecreaseRepeatButton><RepeatButton Focusable="False" Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+         <Track.IncreaseRepeatButton><RepeatButton Focusable="False" Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+         <Track.Thumb><Thumb Cursor="Hand"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#54707D" Margin="1,1,1,2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track>
+       </Grid>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
+     <Style TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+       <Border Name="item" Background="#152028" BorderBrush="Transparent" BorderThickness="3,0,0,0" Margin="0,0,1,3" CornerRadius="3" Padding="13,0,12,0" Height="45">
+        <ContentPresenter VerticalAlignment="Center"/></Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="item" Property="Background" Value="#24353F"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="item" Property="BorderBrush" Value="#FFBD40"/><Setter TargetName="item" Property="Background" Value="#32404B"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
+     <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="#E9F4FA"/><Setter Property="FontSize" Value="15"/><Setter Property="Padding" Value="12,6"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border Name="pick" Background="#1F2D36" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+       <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="pick" Property="Background" Value="#3A5563"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="pick" Property="Opacity" Value="0.38"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
+     <Style TargetType="ComboBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="#F2F6F8"/><Setter Property="Height" Value="40"/><Setter Property="MaxDropDownHeight" Value="262"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+       <Grid Name="select"><ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+        <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+         <Border Name="pick" Background="#0F181E" BorderThickness="1" BorderBrush="#3D515C" CornerRadius="4"><Path Data="M0,0L5,5L10,0" Stroke="#91DDEA" StrokeThickness="1.6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/></Border>
+         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="pick" Property="BorderBrush" Value="#86DDEA"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></ToggleButton.Template>
+       </ToggleButton>
+       <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+       <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
+        <Border MinWidth="{Binding ActualWidth,ElementName=select}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="#1F2D36" BorderBrush="#526B79" BorderThickness="1"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border>
+       </Popup></Grid>
+       <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="select" Property="Opacity" Value=".46"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Foreground" Value="#8DEDFC"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
+    </Grid.Resources>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="445"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="#10181E" BorderThickness="0,0,1,0" BorderBrush="#34434B">
+     <Grid Margin="24,18,19,16">
+      <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="50"/><RowDefinition Height="54"/><RowDefinition/></Grid.RowDefinitions>
+      <TextBlock Text="Выбор уровня" FontWeight="SemiBold" FontSize="25" VerticalAlignment="Center"/>
+      <TextBlock Name="DevCount" Style="{StaticResource Caption}" Foreground="{StaticResource Ice}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <Border Grid.Row="1" Background="#1C2931" CornerRadius="5" BorderThickness="1" BorderBrush="#3B505A" Margin="0,5,0,4">
+       <Grid>
+        <Path Stroke="#83BCCB" StrokeThickness="1.8" Data="M12,6 A6,6 0 1 1 0,6 A6,6 0 1 1 12,6 M10,10 L16,16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0"/>
+        <TextBlock Name="DevPlaceholder" Text="Название, код карты или миссия" Margin="41,0" VerticalAlignment="Center" FontSize="14" Foreground="#95AAB4" IsHitTestVisible="False"/>
+        <TextBox Name="DevSearch" AutomationProperties.Name="Поиск уровня" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" MaxLength="64" FontSize="15" VerticalContentAlignment="Center" Margin="39,0"/>
+        <Button Name="DevClear" Content="×" FontSize="18" HorizontalAlignment="Right" ToolTip="Очистить поиск" Width="36"/>
+       </Grid>
+      </Border>
+      <ComboBox Grid.Row="2" Name="DevCategory" AutomationProperties.Name="Раздел"/>
+      <ListBox Grid.Row="3" Name="DevList" Background="Transparent" BorderThickness="0" Margin="0,7,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Уровни"/>
+      <TextBlock Grid.Row="3" Name="DevEmpty" Text="Уровни не найдены" Foreground="#9DB8C6" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+     </Grid>
+    </Border>
+    <Rectangle Fill="{StaticResource Hazard}" Height="6" VerticalAlignment="Top"/>
+    <Grid Name="DevDetails" Grid.Column="1" Margin="29,21,29,20">
+     <Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition Height="51"/><RowDefinition Height="79"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition/><RowDefinition Height="61"/></Grid.RowDefinitions>
+     <TextBlock Name="DevCode" Style="{StaticResource Caption}" Foreground="{StaticResource Ice}" VerticalAlignment="Center"/>
+     <Button Name="DevReset" Content="Сбросить условия" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="7,2"/>
+     <TextBlock Grid.Row="1" Name="DevName" FontSize="27" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+     <Border Grid.Row="2" CornerRadius="5" Background="#10181D" Padding="16,9" Margin="0,0,0,4">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="30"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel VerticalAlignment="Center"><TextBlock Name="DevFirstLabel" Text="СТАРТ" Style="{StaticResource Caption}"/><TextBlock Name="DevFirst" FontFamily="Consolas" Foreground="#E2EEF4" FontSize="16" Margin="0,5,0,0"/></StackPanel>
+       <Path Grid.Column="1" Data="M0,5H16 M11,0L16,5L11,10" Stroke="#6D909F" StrokeThickness="1.5" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Name="DevLastLabel" Text="ЗАВЕРШЕНИЕ" Style="{StaticResource Caption}"/><TextBlock Name="DevLast" FontFamily="Consolas" Foreground="#E2EEF4" FontSize="16" Margin="0,5,0,0"/></StackPanel>
+      </Grid>
+     </Border>
+     <TextBlock Grid.Row="3" Text="УСЛОВИЯ ЗАПУСКА" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+     <TextBlock Grid.Row="3" Name="DevMode" Foreground="#8CD8BF" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+     <TextBlock Grid.Row="4" Text="Герой" FontSize="16" VerticalAlignment="Center"/>
+     <ComboBox Grid.Row="4" Name="DevActor" Margin="191,0,0,0" AutomationProperties.Name="Герой"/>
+     <TextBlock Grid.Row="5" Text="Здоровье" FontSize="16" VerticalAlignment="Center"/>
+     <ComboBox Grid.Row="5" Name="DevHealth" Margin="191,0,0,0" AutomationProperties.Name="Начальное здоровье"/>
+     <TextBlock Grid.Row="6" Text="Лазер и заряд" FontSize="16" VerticalAlignment="Center"/>
+     <ComboBox Grid.Row="6" Name="DevLaser" Margin="191,0,0,0" AutomationProperties.Name="Способность и заряд"/>
+     <CheckBox Grid.Row="7" Name="DevSkip" Content="Пропускать видеоролики" ToolTip="Отключает видео на время запуска. Сюжетные сцены на движке остаются."/>
+     <Border Grid.Row="8" Background="#1E2D34" CornerRadius="5" Margin="0,5,0,13" Padding="15,6">
+      <TextBlock Name="DevNote" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" Foreground="#B9D5E0"/>
+     </Border>
+     <Button Grid.Row="9" Name="DevStart" Background="#FFC151" Foreground="#191D21" BorderBrush="#FFDB92">
+      <StackPanel Orientation="Horizontal"><Path Fill="#191D21" Data="M0,0L15,9L0,18Z" Margin="0,0,13,0" VerticalAlignment="Center"/><TextBlock Name="DevStartTitle" Text="ЗАПУСТИТЬ УРОВЕНЬ" FontSize="18" FontWeight="Bold"/></StackPanel>
+     </Button>
+    </Grid>
+   </Grid>
+
+  </Grid>
+ </Border>
+</Viewbox>
+</Window>

@@ -1,0 +1,741 @@
+// s0 is the projected visibility of the original shadow volumes over white.
+// Only the indirect pass reads a resolved copy of the opaque colour buffer.
+sampler2D source : register(s0);
+sampler2D fine : register(s1);
+float4 stepUV : register(c0);
+float4 tuning : register(c49);
+float4 lampScale : register(c50);
+// Reconstruct 2x RGB in texture space. Every destination sample is exactly
+// one quarter texel from the nearest source centre in both directions.
+float hdY(float3 c){return dot(c,float3(.25,.625,.125));}
+float4 rebuildHD(float2 uv:TEXCOORD0):COLOR0{
+    float2 xy=uv*stepUV.y;
+    float2 pos=(floor(xy)+.5)*stepUV.x;
+    float2 dir=sign(frac(xy)-.5)*stepUV.x;
+    // Explicit rows for the legacy D3DX compiler.
+    float4 t00=tex2D(source,pos+dir*float2(-1,-1));
+    float4 up=tex2D(source,pos+dir*float2(0,-1));
+    float4 t02=tex2D(source,pos+dir*float2(1,-1));
+    float4 t03=tex2D(source,pos+dir*float2(2,-1));
+    float4 left=tex2D(source,pos+dir*float2(-1,0));
+    float4 a=tex2D(source,pos+dir*float2(0,0));
+    float4 b=tex2D(source,pos+dir*float2(1,0));
+    float4 t13=tex2D(source,pos+dir*float2(2,0));
+    float4 t20=tex2D(source,pos+dir*float2(-1,1));
+    float4 c=tex2D(source,pos+dir*float2(0,1));
+    float4 e=tex2D(source,pos+dir*float2(1,1));
+    float4 t23=tex2D(source,pos+dir*float2(2,1));
+    float4 t30=tex2D(source,pos+dir*float2(-1,2));
+    float4 t31=tex2D(source,pos+dir*float2(0,2));
+    float4 t32=tex2D(source,pos+dir*float2(1,2));
+    float4 t33=tex2D(source,pos+dir*float2(2,2));
+    float3 row0=(-9*t00.rgb+111*up.rgb+29*t02.rgb-3*t03.rgb)/128;
+    float3 row1=(-9*left.rgb+111*a.rgb+29*b.rgb-3*t13.rgb)/128;
+    float3 row2=(-9*t20.rgb+111*c.rgb+29*e.rgb-3*t23.rgb)/128;
+    float3 row3=(-9*t30.rgb+111*t31.rgb+29*t32.rgb-3*t33.rgb)/128;
+    float3 rgb=(-9*row0+111*row1+29*row2-3*row3)/128;
+    float4 lin=(9*a+3*b+3*c+e)/16;
+    float3 lo=min(min(a.rgb,b.rgb),min(c.rgb,e.rgb));
+    float3 hi=max(max(a.rgb,b.rgb),max(c.rgb,e.rgb));
+    // When one diagonal is smooth, follow it instead of blurring across it.
+    float da=abs(hdY(a.rgb-e.rgb)), db=abs(hdY(b.rgb-c.rgb));
+    float contrast=hdY(hi-lo);
+    float direction=(db-da)/(da+db+.026);
+    float3 diag=direction>0?.75*a.rgb+.25*e.rgb:.5*a.rgb+.25*(b.rgb+c.rgb);
+    rgb=lerp(rgb,diag,.74*abs(direction)*smoothstep(.035,.28,contrast));
+    // Luma-only local contrast avoids amplifying chroma errors in BC blocks.
+    float reliefY=hdY(a.rgb-.25*(left.rgb+b.rgb+up.rgb+c.rgb));
+    float amount=smoothstep(.015,.085,contrast)*(1-.64*smoothstep(.26,.7,contrast));
+    rgb+=clamp(reliefY*.33,-.058,.058)*amount;
+    float3 extent=min(.018,(hi-lo)*.092);
+    rgb=clamp(rgb,lo-extent,hi+extent);
+    // Keep native interpolation at cutouts. The actual alpha still comes from s0.
+    float mask=saturate(1-4*(max(max(a.a,b.a),max(c.a,e.a))-min(min(a.a,b.a),min(c.a,e.a))));
+    return float4(lerp(lin.rgb,rgb,mask),lin.a);
+}
+
+
+float4 reduce(float2 uv:TEXCOORD0):COLOR0 {
+    float2 q = stepUV.xy, r = float2(q.x,-q.y);
+    return .25*(tex2D(source, uv+q)+tex2D(source, uv-q)+tex2D(source, uv+r)+tex2D(source, uv-r));
+}
+float4 blur(float2 uv:TEXCOORD0):COLOR0 {
+    float2 d=stepUV.xy;
+    // Bilinear pairs, normalized kernel. Keep a fully lit pixel exactly white.
+    float4 val = tex2D(source,uv)*0.15958;
+    val += (tex2D(source,uv-d*1.4403)+tex2D(source,uv+d*1.4403))*0.26353;
+    val += (tex2D(source,uv-d*3.3635)+tex2D(source,uv+d*3.3635))*0.12200;
+    val += (tex2D(source,uv-d*5.2932)+tex2D(source,uv+d*5.2932))*0.03048;
+    val += (tex2D(source,uv-d*7.2320)+tex2D(source,uv+d*7.2320))*0.00419;
+    return saturate(val);
+}
+float4 compose(float2 uv:TEXCOORD0):COLOR0 {
+    float3 broad=1-tex2D(source,uv).rgb;
+    float3 contact=1-tex2D(fine,uv).rgb;
+    float3 occ=broad*0.91+contact*0.14;
+    return float4(1-saturate(occ*stepUV.z*float3(1.0,0.985,0.94)),1);
+}
+
+float4 projection : register(c1);
+float4 screen : register(c2);
+float4 keyLight : register(c3);
+float4 solidDepth():COLOR0{return 1;}
+sampler2D mapDepth : register(s2);
+sampler2D lastDepth : register(s3);
+float4 uSun : register(c24);
+float4 vSun : register(c25);
+float4 wSun : register(c26);
+float4 viewX : register(c27);
+float4 viewY : register(c28);
+float4 viewZaxis : register(c29);
+float4 mapFlags : register(c30);
+float4 focusLamp : register(c31);
+float3 toWorld(float3 v){
+    return float3(dot(viewX.xyz,v),dot(viewY.xyz,v),dot(viewZaxis.xyz,v));
+}
+float filterMap(float2 st,float testZ,float softness){
+    float blocked=0;
+    [unroll]for(int i=-1;i<=1;i++)[unroll]for(int j=-1;j<=1;j++){
+        float2 uv=st+float2(i,j)*float2(1./2048,1./1024)*softness;
+        float z=tex2Dlod(mapDepth,float4(uv,0,0)).r;
+        blocked+=z<testZ?1:0;
+    }
+    return blocked*(1./9);
+}
+float sunVisibility(float3 p,float3 n){
+    float incidence=saturate(-dot(n,wSun.xyz));
+    float4 v=float4(p+n*.047,1);
+    float3 q=float3(dot(uSun,v),dot(vSun,v),dot(wSun,v));
+    float edge=saturate((19.8-max(abs(q.x),abs(q.y)))*.21);
+    float2 uv=(float2(.5,.5)+q.xy*float2(.025,-.025))*float2(.5,1)+float2(.5/2048,.5/1024);
+    float depth=.5+(q.z-.032-.10*(1-incidence))/88;
+    float occlusion=filterMap(uv,depth,1.12);
+    float dz=(depth-tex2Dlod(mapDepth,float4(uv,0,0)).r)*88;
+    // Fade large spans in enclosed rooms where the engine already baked the roof.
+    return occlusion*edge*saturate(incidence*4)*saturate((36-p.z)/8)*(.25+.75*saturate((14-dz)*.1));
+}
+float bulbVisibility(float3 p,float3 n,float4 src){
+    float3 diff=p-src.xyz;
+    float3 r=toWorld(diff+n*.035);
+    float3 a=abs(r);
+    float major=max(a.x,max(a.y,a.z));
+    float2 xy;
+    float axis,side;
+    if(a.x>=a.y&&a.x>=a.z){xy=r.zy;axis=0;side=r.x;}
+    else if(a.y>=a.z){xy=r.xz;axis=1;side=r.y;}
+    else{xy=r.xy;axis=2;side=r.z;}
+    float2 cell=float2(1024+320*axis,side<0?320:0);
+    float2 texel=clamp(160+xy*float2(160,-160)/max(.01,major),2,317);
+    float2 uv=(cell+texel+.5)*float2(1./2048,1./1024);
+    float factor=src.w/(src.w-.23);
+    float grazing=1-saturate(dot(n,-normalize(diff)));
+    float bias=.024+major*(.006+.018*grazing);
+    float z=factor*(1-.23/max(.23,major-bias));
+    float shadow=filterMap(uv,z,1);
+    [branch]if(focusLamp.y>0){
+        float old=tex2Dlod(lastDepth,float4(uv,0,0)).r;
+        float len=.23*factor/max(.0001,factor-old);
+        float3 blocker=src.xyz+(diff+n*.035)*len/max(major,.01);
+        float2 ndc=abs(blocker.xy)*2/(projection.xy*max(.1,blocker.z));
+        float outside=saturate((max(ndc.x,ndc.y)-.96)*12);
+        if(old<z)shadow=max(shadow,outside*focusLamp.y*.86);
+    }
+    return shadow*saturate((major-.26)*4);
+}
+
+float viewZ(float2 uv){
+    return projection.w/max(projection.z-tex2Dlod(source,float4(uv,0,0)).r,0.00001);
+}
+// Reconstruct view positions on the original pixel grid. Use the less
+// discontinuous derivative on each axis to avoid tilting normals at silhouettes.
+float3 offset3(float2 pos, float2 du, float z){
+    float q=viewZ(pos+du);
+    return float3(((pos-.5)*(q-z)+du*q)*projection.xy,q-z);
+}
+float3 closer(float3 a,float3 b){return abs(a.z)<abs(b.z)?a:-b;}
+float4 ao(float2 uv:TEXCOORD0):COLOR0{
+    float2 pos=uv-.5*stepUV.xy;
+    float z=viewZ(pos);
+
+    float3 dx=closer(offset3(pos,float2(stepUV.x,0),z),offset3(pos,float2(-stepUV.x,0),z));
+    float3 dy=closer(offset3(pos,float2(0,stepUV.y),z),offset3(pos,float2(0,-stepUV.y),z));
+    float3 normal=normalize(cross(dy,dx));
+    float angle=6.2831853*frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
+    float2 dir=float2(cos(angle),sin(angle));
+    float radius=.74;
+    float size=min(screen.y*.23,screen.z*radius/z);
+    float occ=0;
+    [loop] for(int i=0;i<int(20*tuning.y);i++){
+        float r=(i+.6)/20;
+        float2 du=floor(dir*(2+size*r*r)+.5)*stepUV.xy;
+        float3 diff=offset3(pos,du,z);
+        float dist2=dot(diff,diff);
+        float cosine=dot(diff,normal)*rsqrt(max(dist2,1e-8));
+        float falloff=saturate(1-dist2/(radius*radius));
+        occ+=max(0,cosine-.082)*falloff;
+        dir=float2(-.7373688*dir.x-.6754903*dir.y,.6754903*dir.x-.7373688*dir.y);
+    }
+    float ambient=tuning.y*min(.48,occ*(3.15/20))*saturate((48-z)/25);
+    float shade=0;
+    // Short steps towards the light in view space. Reject far-side silhouettes
+    // and fade to unshadowed at the screen edges and in the distance.
+    float facing=saturate(dot(normal,keyLight.xyz)*3.5);
+    [branch] if(keyLight.w>0 && z<28 && facing>.04){
+        float3 origin=float3((pos-.5)*projection.xy*z,z);
+        float jitter=frac(angle*.159155);
+        [loop] for(int k=0;k<14;k++){
+            float t=(k+.6+jitter*.75)/14;
+            float3 q=origin+keyLight.xyz*(.025+1.25*t*t);
+            float2 st=.5+q.xy/(projection.xy*max(.15,q.z));
+            float dz=q.z-viewZ(st);
+            float bias=.009+.0016*z+.018*t;
+            float margin=min(.5-abs(st.x-.5),.5-abs(st.y-.5));
+            float hit=saturate((dz-bias)*38)*saturate((.23+.16*t-dz)*15);
+            shade=max(shade,hit*saturate(margin*42)*(1-t*t));
+        }
+    }
+    float shadow=shade*keyLight.w*facing*saturate((28-z)*.075);
+    [branch]if(mapFlags.x>.5 && z<36){
+        float occlusion=sunVisibility(float3((pos-.5)*projection.xy*z,z),normal);
+        shadow=max(shadow,occlusion*mapFlags.x*(.115+.46*keyLight.w));
+    }
+    return float4(ambient+(1-ambient)*saturate(shadow*tuning.x),z,0,1);
+}
+float4 denoise(float2 uv:TEXCOORD0):COLOR0{
+    float2 center=tex2D(fine,uv).rg;
+    float sum=0,weight=0;
+    [unroll]for(int i=-2;i<=2;++i){
+        [unroll]for(int j=-2;j<=2;++j){
+            float2 value=tex2D(fine,uv+float2(i,j)*stepUV.zw).rg;
+            float k=saturate(1-abs(center.y-value.y)*52/max(.8,center.y));
+            k*=k*exp(-.28*(i*i+j*j));
+            sum+=value.x*k; weight+=k;
+        }
+    }
+    return float4(sum/max(weight,.001),center.y,0,1);
+}
+float4 applyAO(float2 uv:TEXCOORD0):COLOR0{
+    float z=viewZ(uv);
+    float sum=0,weight=0;
+    [unroll]for(int i=-1;i<=1;i++){
+        [unroll]for(int j=-1;j<=1;j++){
+            float2 q=tex2D(fine,uv+float2(i,j)*stepUV.zw).rg;
+            float k=saturate(1-abs(z-q.y)*64/max(.8,z));
+            k*=k*exp(-.6*(i*i+j*j));
+            sum+=q.x*k; weight+=k;
+        }
+    }
+    float occlusion=sum/max(.15,weight);
+    return float4(1-occlusion*float3(1,.97,.93),1);
+}
+
+float4 lamps[20] : register(c4);
+float3 decodeOct(float2 rg){
+    float2 p=rg*2-1;
+    float3 n=float3(p,1-abs(p.x)-abs(p.y));
+    n.xy+=float2(n.x>=0?-1:1,n.y>=0?-1:1)*saturate(-n.z);
+    return (rg.x+rg.y)>0?n*rsqrt(max(dot(n,n),1e-10)):0;
+}
+float4 illuminate(float2 uv:TEXCOORD0):COLOR0{
+    float2 pos=uv-.5*stepUV.xy;
+    float z=viewZ(pos);
+
+    float3 p=float3((pos-.5)*projection.xy*z,z);
+    float3 dx=closer(offset3(pos,float2(stepUV.x,0),z),offset3(pos,float2(-stepUV.x,0),z));
+    float3 dy=closer(offset3(pos,float2(0,stepUV.y),z),offset3(pos,float2(0,-stepUV.y),z));
+    float3 n=normalize(cross(dy,dx));
+    float3 shadeNormal=decodeOct(tex2Dlod(fine,float4(pos,0,0)).rg);
+    float valid=saturate((dot(n,shadeNormal)-.55)*4)*saturate(3-2*dot(shadeNormal,shadeNormal));
+    float3 matNormal=normalize(lerp(n,shadeNormal,.78*valid));
+    float3 energy=0;
+    float jitter=frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
+    [loop] for(int i=0;i<int(screen.w)*(z<61);++i){
+        float4 src=lamps[2*i],color=lamps[2*i+1];
+        float3 diff=src.xyz-p;
+        float d2=dot(diff,diff);
+        float rel=d2/(src.w*src.w);
+        [branch] if(rel<1 && d2>.001){
+            float len=sqrt(d2);
+            float3 l=diff/len;
+            float lambert=saturate(dot(l,matNormal))*saturate(dot(l,n)*5+.3);
+            float attenuation=(1-rel)*(1-rel)/(1+3.4*rel);
+            [branch] if(lambert*attenuation>.006){
+                float cover=0;
+                float3 origin=p+n*(.012+z*.0013);
+                [loop] for(int j=0;j<16;++j){
+                    float t=(j+.32+jitter*.65)/16;
+                    float3 ray=lerp(origin,src.xyz,t*(.48+.49*t));
+                    float2 st=.5+ray.xy/(projection.xy*max(.15,ray.z));
+                    float margin=.5-max(abs(st.x-.5),abs(st.y-.5));
+                    float dz=ray.z-viewZ(st);
+                    float bias=.012+.0017*z+.02*t;
+                    float thickness=.22+.065*len+.09*t;
+                    float hit=saturate((dz-bias)*36)*saturate((thickness-dz)*12);
+                    cover=max(cover,hit*saturate(margin*36)*saturate((1-t)*7));
+                }
+                [branch]if(abs(focusLamp.x-float(i))<.25){
+                    float bulb=bulbVisibility(p,n,src);
+                    cover=max(cover,bulb);
+                }
+                float shine=pow(saturate(dot(matNormal,normalize(l-normalize(p)))),18);
+                energy+=color.xyz*(lambert+.28*shine)*attenuation*(1-saturate((screen.z>0?.92:0)*cover*tuning.x));
+            }
+        }
+    }
+    return float4(energy*lampScale.x,z);
+}
+float4 mergeLights(float2 uv:TEXCOORD0):COLOR0{
+    float z=viewZ(uv);
+    float3 sum=0;float weights=0;
+    [unroll]for(int i=-1;i<=1;i++)[unroll]for(int j=-1;j<=1;j++){
+        float4 q=tex2D(fine,uv+float2(i,j)*stepUV.zw);
+        float w=saturate(1-abs(z-q.w)*53/max(.8,z));
+        w*=w*exp(-.56*(i*i+j*j));
+        sum+=q.xyz*w;weights+=w;
+    }
+    float3 light=sum/max(.16,weights);
+    return float4(light/(1+light*1.35),1);
+}
+
+
+// One diffuse bounce. The geometry buffer stores unit view normals and positive
+// view depth at half resolution. The opaque colour copy includes local lights.
+sampler2D litScene : register(s4);
+sampler2D geometry : register(s5);
+float4 bounceCtrl : register(c32);
+float3 viewFromScreen(float2 uv,float z){
+    return float3((uv-.5)*projection.xy*z,z);
+}
+float3 normOrZero(float3 p){return p*rsqrt(max(dot(p,p),1e-15));}
+float4 bounceGeometry(float2 uv:TEXCOORD0):COLOR0{
+    float2 pos=uv-.5*stepUV.xy;
+    float z=viewZ(pos);
+    float3 dx=closer(offset3(pos,float2(stepUV.x,0),z),offset3(pos,float2(-stepUV.x,0),z));
+    float3 dy=closer(offset3(pos,float2(0,stepUV.y),z),offset3(pos,float2(0,-stepUV.y),z));
+    float3 n=normOrZero(cross(dy,dx));
+    float3 detailN=decodeOct(tex2Dlod(fine,float4(pos,0,0)).rg);
+    float good=saturate((dot(n,detailN)-.55)*4)*saturate(3-2*dot(detailN,detailN));
+    n=normOrZero(lerp(n,detailN,.28*good));
+    return float4(n,min(z,4096));
+}
+float obstruction(float2 start,float2 end,float z0,float z1,float t){
+    float2 uv=lerp(start,end,t);
+    float z=z0*z1/max(lerp(z1,z0,t),.0001);
+    float dz=z-viewZ(uv);
+    return saturate((dz-.036-.002*z)*13);
+}
+sampler2D surfaceInfo:register(s6);
+float4 showSSR:register(c33);
+float shine(float2 uv){return tex2Dlod(surfaceInfo,float4(uv,0,0)).b;}
+// Diffuse SSGI. Integrate visible increments along 8 azimuths. Occluded
+// samples never donate colour. Direct contains no prior GI or reflected image.
+float4 giPhase : register(c51);
+float4 bounceGather(float2 uv:TEXCOORD0):COLOR0{
+    float4 g=tex2Dlod(geometry,float4(uv,0,0));
+    float2 pos=uv-.5*stepUV.xy;
+    float3 p=viewFromScreen(pos,g.w);
+    float noise=frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
+    float angle=.78539816*frac(noise+giPhase.x);
+    float2 dir=float2(cos(angle),sin(angle));
+    float reach=min(screen.y*.52,screen.z*.5*bounceCtrl.x/max(g.w,.3));
+    float3 energy=0;
+    [loop] for(int axis=0;axis<8*(g.w<52);axis++){
+        float horizon=0;
+        float jitter=frac(noise*3.71+giPhase.y+axis*.618034);
+        [loop] for(int ring=0;ring<4;ring++){
+            float t=(ring+.32+.68*jitter)*.25;
+            float2 q=uv+floor(dir*(1.8+reach*t*t*t)+.5)*stepUV.zw;
+            float2 samplePos=q-.5*stepUV.xy;
+            float4 other=tex2Dlod(geometry,float4(q,0,0));
+            float3 diff=viewFromScreen(samplePos,other.w)-p;
+            float d2=dot(diff,diff);
+            float3 ray=diff*rsqrt(max(d2,.00001));
+            float cosIn=saturate(dot(g.xyz,ray)-.023);
+            float cosOut=saturate(-dot(other.xyz,ray)+.024);
+            float edge=saturate((.5-max(abs(q.x-.5),abs(q.y-.5)))*42);
+            float close=saturate(d2*620);
+            float atten=saturate(1-d2/(bounceCtrl.x*bounceCtrl.x));
+            float newArc=max(0,cosIn-horizon);
+            float weight=(newArc+.17*cosIn)*sqrt(cosOut)*edge*close*atten;
+            horizon=max(horizon,cosIn*edge*close*atten);
+            [branch] if(weight>.0005){
+                float vis=1-max(obstruction(pos,samplePos,g.w,other.w,.35),
+                                obstruction(pos,samplePos,g.w,other.w,.72));
+                float3 c=tex2Dlod(litScene,float4(samplePos,0,0)).rgb;
+                float3 flux=c*c;
+                float y=dot(flux,float3(.25,.65,.1));
+                // Prefer diffuse donors. Suppress sharp specular hits, keep
+                // coloured light pools and bright emissive signs.
+                float gloss=shine(samplePos);
+                float3 color=max(0,lerp(y.xxx,flux,1.58));
+                float power=(1-.50*gloss*gloss)*(.96+.48*smoothstep(.45,.95,y));
+                energy+=color*(weight*vis*power);
+            }
+        }
+        dir=.70710678*float2(dir.x-dir.y,dir.x+dir.y);
+    }
+    return float4(energy*(bounceCtrl.y/8)*saturate((52-g.w)/18),g.w);
+}
+
+
+float4 bounceSmooth(float2 uv:TEXCOORD0):COLOR0{
+    float4 g=tex2Dlod(geometry,float4(uv,0,0));
+    float3 sum=0;float weight=0;
+    [loop]for(int i=-2;i<=2;++i)[loop]for(int j=-2;j<=2;++j){
+        float2 q=uv+float2(i,j)*stepUV.zw*bounceCtrl.w;
+        float4 v=tex2Dlod(fine,float4(q,0,0));
+        float3 n=tex2Dlod(geometry,float4(q,0,0)).xyz;
+        float3 plane=viewFromScreen(q,v.a)-viewFromScreen(uv,g.a);
+        float edge=saturate(1-abs(dot(plane,g.xyz))*105/max(.9,g.a));
+        float k=edge*saturate(1-abs(v.a-g.a)*12/max(.9,g.a))*saturate(3*dot(g.xyz,n)-2);
+        k=k*k*exp(-.21*(i*i+j*j));
+        weight+=k;sum+=v.rgb*k;
+    }
+    return float4(sum/max(.04,weight),g.a);
+}
+float4 bounceResolve(float2 uv:TEXCOORD0):COLOR0{
+    float z=viewZ(uv);
+    float3 sum=0;float weight=0;
+    [unroll]for(int i=-1;i<=1;++i)[unroll]for(int j=-1;j<=1;++j){
+        float4 v=tex2D(fine,uv+float2(i,j)*stepUV.zw);
+        float k=saturate(1-abs(v.a-z)*52/max(.9,z));
+        k=k*k*exp(-.46*(i*i+j*j));
+        weight+=k;sum+=v.rgb*k;
+    }
+    float3 irradiance=sum/max(.25,weight);
+    float3 base=tex2D(litScene,uv).rgb;
+    float y=dot(base,float3(.25,.65,.10));
+    // Conserve dark markings and highlight headroom. Blend the increment
+    // only, retaining the frame's original colour samples and alpha.
+    // Use the gloss response from the PBR pass. Keep dark seams and
+    // white paint legible without globally adjusting exposure.
+    float material=1-.43*shine(uv);
+    float3 diffuse=(.076+.65*base)*smoothstep(.014,.115,y)*material;
+    diffuse*=1-.88*smoothstep(.37,.98,y);
+    float lightY=dot(irradiance,float3(.25,.65,.10));
+    irradiance=lerp(lightY.xxx,irradiance,.98)/(1+1.42*lightY);
+    float3 add=max(0,sqrt(base*base+diffuse*irradiance)-base);
+    add=min(1-base,add/(1+add*4.2));
+    return float4(add*bounceCtrl.z,1);
+}
+
+// Scene-linear distances in camera space, projected onto the original depth grid.
+float2 projectRay(float3 p){return .5+p.xy/(projection.xy*max(p.z,.01));}
+float4 traceData(float2 uv, out float4 info){
+    float2 pos=uv-.5*stepUV.xy;
+    float gloss=shine(pos);
+    float z=viewZ(pos);
+    float4 hit=0;
+    info=float4(0,gloss,0,0);
+    [branch] if(gloss>.08 && z<52){
+        float3 p=viewFromScreen(pos,z);
+        float3 eye=normOrZero(p);
+        // A wider derivative stabilises rays on long floors at grazing angles.
+        float2 dx=stepUV.xy*float2(5,0),dy=stepUV.xy*float2(0,5);
+        float3 n=normOrZero(cross(closer(offset3(pos,dy,z),offset3(pos,-dy,z)),
+                                   closer(offset3(pos,dx,z),offset3(pos,-dx,z))));
+        float3 bump=tex2Dlod(geometry,float4(uv,0,0)).xyz;
+        n=normOrZero(lerp(n,bump,(.32-.28*gloss)*saturate((dot(bump,n)-.75)*5)));
+        float3 ray=reflect(eye,n);
+        float facing=saturate(-dot(n,eye));
+        float bias=.024+.0019*z;
+        p+=n*bias;
+        float limit=min(32.,(z-.30)/max(-ray.z,.001));
+        float lower=0,upper=0;
+        float jitter=frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
+        [loop]for(int k=1;k<=40;++k){
+            float u=(k-.45*jitter)*.025;
+            float dist=.04+limit*u*u;
+            float3 q=p+ray*dist;
+            float2 at=projectRay(q);
+            if(q.z<.25)break;
+            // The final quadratic step can overshoot the viewport by many pixels.
+            // Intersect the ray with the frustum instead of losing the last hit.
+            bool exitScreen=any(abs(at-.5)>.499);
+            if(exitScreen){
+                float2 slope=projection.xy*.499;
+                float2 signUV=float2(at.x>=.5?1:-1,at.y>=.5?1:-1);
+                float2 clipD=(slope*p.z-signUV*p.xy)/max(signUV*ray.xy-slope*ray.z,.000001);
+                dist=clamp(min(clipD.x,clipD.y),lower,dist);
+                q=p+ray*dist;at=projectRay(q);
+                info.z=1;
+            }
+            float delta=q.z-viewZ(at);
+            if(delta>0){
+                upper=dist;
+                break;
+            }
+            if(exitScreen)break;
+            lower=dist;
+        }
+        [branch] if(upper>.0){
+            [unroll] for(int j=0;j<6;++j){
+                float mid=.5*(lower+upper);
+                float3 q=p+ray*mid;
+                if(q.z>viewZ(projectRay(q)))upper=mid;else lower=mid;
+            }
+            float3 q=p+ray*upper;
+            float2 at=projectRay(q);
+            float delta=abs(q.z-viewZ(at));
+            float2 edge=min(at,1-at);
+            float border=smoothstep(.001,.061,min(edge.x,edge.y));
+            float quality=border*saturate((52-z)/12);
+            info=float4(upper,gloss,1-border,0);
+            quality*=saturate(1.35-delta/(.17+.013*q.z))*saturate((upper-.045)*12);
+            float3 other=tex2Dlod(geometry,float4(at,0,0)).xyz;
+            quality*=saturate(.85-dot(ray,other)*3)*saturate(facing*14);
+            quality*=saturate(1-upper/(7+27*gloss));
+            float fresnel=pow(1-facing,4);
+            float amount=quality*gloss*(.09+.19*gloss+.31*fresnel);
+            float3 c=tex2Dlod(litScene,float4(at,0,0)).rgb;
+            hit=float4(c,1)*amount;
+            info.w=amount;
+        }
+    }
+    return hit;
+}
+float4 ssrTrace(float2 uv:TEXCOORD0):COLOR0{
+    float4 extra;return traceData(uv,extra);
+}
+struct RayOutput {float4 value:COLOR0;float4 meta:COLOR1;};
+RayOutput ssrMotion(float2 uv:TEXCOORD0){
+    RayOutput o;
+    o.value=traceData(uv,o.meta);
+    return o;
+}
+// Blur reflected radiance and its coverage together. Reject discontinuities in depth,
+// material and orientation, including the rims of foreground objects.
+float4 ssrFilter(float2 uv:TEXCOORD0):COLOR0{
+    float gloss=shine(uv-.5*stepUV.xy);
+    float4 g=tex2Dlod(geometry,float4(uv,0,0));
+    float4 sum=tex2Dlod(fine,float4(uv,0,0));
+    float weights=1;
+    [branch] if(gloss>.08){
+        [unroll] for(int i=0;i<12;++i){
+            float a=i*2.39996;
+            float2 q=uv+stepUV.zw*(.85+2.7*(1-gloss))*sqrt(.48*(i+1))*float2(cos(a),sin(a));
+            float4 nb=tex2Dlod(geometry,float4(q,0,0));
+            float wt=saturate(1-4*abs(shine(q-.5*stepUV.xy)-gloss))*saturate(1-abs(nb.w-g.w)*12/max(1,g.w))*saturate(5*dot(nb.xyz,g.xyz)-4);
+            wt*=1-.05*i;
+            weights+=wt;sum+=wt*tex2Dlod(fine,float4(q,0,0));
+        }
+    }
+    return sum/weights;
+}
+float4 ssrCompose(float2 uv:TEXCOORD0):COLOR0{
+    float gloss=shine(uv);
+    float z=viewZ(uv);
+    float4 sum=0;float weights=0;
+    [unroll]for(int i=-1;i<=1;i++)[unroll]for(int j=-1;j<=1;j++){
+        float2 at=uv+float2(i,j)*stepUV.zw;
+        float zn=tex2Dlod(geometry,float4(at,0,0)).w;
+        float wt=saturate(1-abs(zn-z)*35/max(1,z))*exp(-.52*(i*i+j*j));
+        sum+=wt*tex2Dlod(fine,float4(at,0,0));weights+=wt;
+    }
+    sum*=tuning.z*saturate(gloss*8)/max(.4,weights);
+    float3 base=tex2Dlod(litScene,float4(uv,0,0)).rgb;
+    sum*=saturate(dot(base,float3(1.6,3.6,.8)));
+    return showSSR.x>0?float4(sum.rgb*3,1):sum;
+}
+
+// Two unfiltered half-resolution buffers describe the receiving surface and
+// the hit. The previous colour has premultiplied coverage, just like the trace.
+sampler2D prevReflection:register(s7);
+sampler2D prevSurface:register(s8);
+sampler2D rayInfo:register(s9);
+sampler2D prevRay:register(s10);
+float4 oldX:register(c34);
+float4 oldY:register(c35);
+float4 oldZ:register(c36);
+float4 oldLens:register(c37);
+float3 previousPoint(float4 p){return float3(dot(oldX,p),dot(oldY,p),dot(oldZ,p));}
+// s7 holds the *diffuse* history during this pass. SSR owns it later.
+// Reconstruct the previous bilinear footprint manually to keep silhouettes clean.
+float4 giAccumulate(float2 uv:TEXCOORD0):COLOR0{
+    float4 now=tex2Dlod(fine,float4(uv,0,0));
+    [branch] if(oldLens.z>.5 && now.w<=52){
+    float4 geo=tex2Dlod(geometry,float4(uv,0,0));
+    float3 n=previousPoint(float4(geo.xyz,0));
+    float3 pointOld=previousPoint(float4(viewFromScreen(uv-.5*stepUV.xy,geo.w),1));
+    float2 q=.5+pointOld.xy/(max(.1,pointOld.z)*oldLens.xy)+.5*stepUV.xy;
+    float2 dist=(q-uv)*screen.xy;
+    float trust=saturate(1.10-length(dist)*.018);
+    [branch] if(all(abs(q-.5)<=.499)&&pointOld.z>.05&&trust>0){
+    float2 grid=q*screen.xy-.5;
+    float2 f=frac(grid);
+    float3 total=0;float weights=0;
+    [unroll]for(int k=0;k<4;k++){
+        float2 offset=float2(k%2,k/2);
+        float2 at=(floor(grid)+.5+offset)*stepUV.zw;
+        float4 oldG=tex2Dlod(prevSurface,float4(at,0,0));
+        float3 p=float3((at-.5-.5*stepUV.xy)*oldLens.xy,1)*oldG.w;
+        float2 bilinear=1-abs(f-offset);
+        float quality=saturate(1.35-abs(dot(n,p-pointOld))/(.015+.0045*geo.w));
+        quality*=saturate(1.3-abs(oldG.w-pointOld.z)/(.04+.027*geo.w));
+        quality*=saturate((dot(oldG.xyz,n)-.83)*8);
+        float w=quality*bilinear.x*bilinear.y;
+        total+=tex2Dlod(prevReflection,float4(at,0,0)).rgb*w;
+        weights+=w;
+    }
+    float3 old=total/max(weights,.0001);
+    float3 lo=now.rgb,hi=now.rgb;
+    [unroll]for(int i=0;i<4;i++){
+        float2 off=i==0?float2(-1,0):i==1?float2(1,0):i==2?float2(0,-1):float2(0,1);
+        float4 v=tex2Dlod(fine,float4(uv+off*stepUV.zw,0,0));
+        float3 nearby=lerp(now.rgb,v.rgb,saturate(1-abs(v.w-now.w)/(.025+.018*now.w)));
+        lo=min(lo,nearby);hi=max(hi,nearby);
+    }
+    float3 margin=.008+.28*(hi-lo)+.10*hi;
+    float reaction=saturate(1.16-length(old-now.rgb)/(.11+.75*length(hi)));
+    float alpha=.855*trust*saturate(weights*1.4)*reaction;
+    now.rgb=lerp(now.rgb,clamp(old,lo-margin,hi+margin),alpha); } } return now;
+}
+
+
+float4 ssrAccumulate(float2 uv:TEXCOORD0):COLOR0{
+    float4 now=tex2Dlod(fine,float4(uv,0,0));
+    float4 meta=tex2Dlod(rayInfo,float4(uv,0,0));
+    float4 result=now;
+    [branch] if(oldLens.z>0 && meta.y>.08 && (now.a>.001||meta.z>.01)){
+        float4 g=tex2Dlod(geometry,float4(uv,0,0));
+        float3 p=viewFromScreen(uv-.5*stepUV.xy,g.w);
+        float3 n=previousPoint(float4(g.xyz,0));
+        float3 s=previousPoint(float4(p,1));
+        // Reflect the hit through the tangent plane: the virtual image lies
+        // behind the receiver on the original eye ray. Reproject that image.
+        float3 image=previousPoint(float4(p+normOrZero(p)*meta.x,1));
+        float2 q=.5+image.xy/(max(.1,image.z)*oldLens.xy)+.5*stepUV.xy;
+        float3 dir=float3((q-.5-.5*stepUV.xy)*oldLens.xy,1);
+        float plane=dot(s,n)/min(-.02,dot(n,dir));
+        float4 prevG=tex2Dlod(prevSurface,float4(q,0,0));
+        float4 last=tex2Dlod(prevRay,float4(q,0,0));
+        float4 history=tex2Dlod(prevReflection,float4(q,0,0));
+        float2 gap=min(q,1-q);
+        float conf=oldLens.z*saturate(min(gap.x,gap.y)*200)*saturate(image.z*3);
+        conf*=saturate((dot(prevG.xyz,n)-.86)*9)*saturate(1-abs(last.y-meta.y)*14);
+        conf*=saturate(1.45-abs(prevG.w-plane)/(.035+.012*g.w));
+        float expected=max(0,image.z-plane)*length(dir);
+        float match=saturate(1.4-abs(expected-last.x)/(.32+.13*meta.x));
+        conf*=lerp(match,.64,meta.z);
+        float2 motion=(q-uv)*screen.xy;
+        conf*=saturate(1.2-length(motion)*.025);
+        // Bound the history by the current local colour and visibility.
+        float4 lo=now,hi=now;
+        [unroll]for(int i=0;i<4;i++){
+            float2 off=i==0?float2(-1,0):i==1?float2(1,0):i==2?float2(0,-1):float2(0,1);
+            float4 tap=tex2Dlod(fine,float4(uv+off*stepUV.zw,0,0));
+            lo=min(lo,tap);hi=max(hi,tap);
+        }
+        float4 delta=abs(history-now);
+        float difference=max(max(delta.x,delta.y),max(delta.z,delta.a*.65));
+        conf*=saturate(1.25-difference*6);
+        float slack=.006+.010*meta.z;
+        history=clamp(history,max(0,lo-slack),hi+slack);
+        history.rgb=min(history.rgb,history.a);
+        result=lerp(now,history,.79*conf);
+    }
+    return result;
+}
+
+// Integrate view-space radiance after the surface lighting and SSR.
+// The scene depth terminates every ray; all units are game world units.
+float4 beam[10] : register(c38);
+float4 airCtrl : register(c48);
+float blockedAtLight(float3 diff,float radius){
+    float3 r=toWorld(diff);
+    float3 a=abs(r);
+    float major=max(a.x,max(a.y,a.z));
+    float2 xy;float side,axis;
+    if(a.x>=max(a.y,a.z)){xy=r.zy;axis=0;side=r.x;}
+    else if(a.y>=a.z){xy=r.xz;axis=1;side=r.y;}
+    else{xy=r.xy;axis=2;side=r.z;}
+    float2 cell=float2(1024+320*axis,side<0?320:0);
+    float2 texel=clamp(160+xy*float2(160,-160)/max(.01,major),2,317);
+    float2 uv=(cell+texel+.5)*float2(1./2048,1./1024);
+    float z=radius/(radius-.23)*(1-.23/max(.23,major-.06));
+    float limit=tex2Dlod(mapDepth,float4(uv,0,0)).r;
+    return saturate((z-limit)*180);
+}
+float4 airTrace(float2 uv:TEXCOORD0):COLOR0{
+    float2 pos=uv-.5*stepUV.xy;
+    float z=viewZ(pos);
+    float3 eye=viewFromScreen(pos,1);
+    float len=length(eye);
+    float3 ray=eye/len;
+    float end=min(56,z*len);
+    float3 sum=0;
+    float noise=frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
+    [branch] if(airCtrl.x>.001){
+        float3 rate=float3(dot(uSun.xyz,ray),dot(vSun.xyz,ray),dot(wSun.xyz,ray));
+        float3 start=float3(uSun.w,vSun.w,wSun.w);
+        float dt=min(37,end)/32;
+        float integral=0;
+        [loop] for(int i=0;i<32;i++){
+            float t=dt*(i+.08+.84*noise);
+            float3 q=start+rate*t;
+            float2 st=float2(.25,.5)+q.xy*float2(.0125,-.025)+float2(.5/2048,.5/1024);
+            float blocker=tex2Dlod(mapDepth,float4(clamp(st,float2(.001,.001),float2(.499,.999)),0,0)).r;
+            float lit=saturate((blocker-.5-q.z/88)*600+.65);
+            float inside=saturate((19.85-max(abs(q.x),abs(q.y)))*.19);
+            // Fade the local map into a low-contrast distant dust term.
+            integral+=lerp(.48,lit,inside)*saturate((t-2.1)*.225)*exp2(-.032*t);
+        }
+        float forward=saturate(dot(ray,-wSun.xyz));
+        float phase=.76+.92*forward*forward;
+        sum+=float3(1,.705,.395)*(.00635*dt*integral*airCtrl.x*phase);
+    }
+    // Limit each light to its actual ray/sphere intersection before sampling.
+    [loop]for(int k=0;k<int(airCtrl.y);k++){
+        float4 src=lamps[2*k],c=lamps[2*k+1],axis=beam[k];
+        // Move the apparent origin back to the emitter. The direct lighting
+        // path offsets it from the wall to avoid self shadowing.
+        float strip=(c.w==3||c.w==7)?1:0;
+        float3 center=src.xyz-axis.xyz*(c.w==3?.38:c.w==7?.14:0);
+        float r=strip>0?src.w*1.23:min(src.w,10.);
+        float proj=dot(center,ray);
+        float chord=r*r-dot(center,center)+proj*proj;
+        float root=sqrt(max(0,chord));
+        float nearT=max(.15,proj-root),farT=min(end,proj+root);
+        [branch] if(farT>nearT && chord>0){
+            float dt=(farT-nearT)/8;
+            float scatter=0;
+            [loop]for(int j=0;j<8;j++){
+                float t=nearT+dt*(j+.15+.7*noise);
+                float3 p=ray*t,diff=p-center;
+                float d2=dot(diff,diff);
+                float rel=saturate(d2/(r*r));
+                float3 wedge=diff+axis.xyz*(strip*.53+(c.w==6?.7:0));
+                float cosine=dot(axis.xyz,wedge)*rsqrt(.015+dot(wedge,wedge));
+                float cone=axis.w>0?.09+1.75*smoothstep(axis.w,.96,cosine):.29;
+                float attenuation=(1-rel)*(1-rel)/(1+4*rel);
+                float3 check=p-.59*diff;
+                float2 st=projectRay(check);
+                float dz=check.z-viewZ(st);
+                float margin=saturate((.5-max(abs(st.x-.5),abs(st.y-.5)))*32);
+                float cover=saturate((dz-.06)*6)*margin;
+                [branch]if(airCtrl.w>.5&&abs(focusLamp.x-k)<.25)
+                    cover=max(cover,blockedAtLight(p-src.xyz,src.w)*saturate((src.w-sqrt(d2))*.85));
+                scatter+=cone*attenuation*(1-.94*cover)*saturate(t*.4);
+            }
+            sum+=lampScale.x*c.rgb*(scatter*dt/r)*(c.w==6?.21:strip>0?.61:.30);
+        }
+    }
+    sum*=tuning.w;
+    return float4(sum/(1+sum*2.1),min(90,z));
+}
+float4 airResolve(float2 uv:TEXCOORD0):COLOR0{
+    float z=min(90,viewZ(uv));
+    float3 sum=0;
+    float total=0;
+    [unroll]for(int i=-1;i<=1;++i)[unroll]for(int j=-1;j<=1;++j){
+        float2 off=float2(i,j);
+        float4 s=tex2D(fine,uv+off*stepUV.zw);
+        float f=saturate(1-abs(s.w-z)*21/max(1,z));
+        float wt=f*f*exp2(-.74*dot(off,off));
+        sum+=s.xyz*wt;total+=wt;
+    }
+    float3 color=sum/max(.15,total);
+    float extinction=dot(color,float3(.26,.47,.19));
+    return airCtrl.z>0?float4(color*airCtrl.z,1):float4(color,extinction);
+}
+

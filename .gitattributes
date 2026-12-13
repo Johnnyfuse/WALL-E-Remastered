@@ -1,0 +1,6 @@
+* -text
+*.dat binary
+*.exe binary
+*.png binary
+*.ico binary
+*.inc linguist-generated=true
