@@ -29,3 +29,9 @@
 !/docs/screenshots/*.jpg
 !/docs/screenshots/full/
 !/docs/screenshots/full/*.png
+!/.github/
+!/.github/workflows/
+!/.github/workflows/release.yml
+!/release/
+!/release/VERSION
+!/release/*.md

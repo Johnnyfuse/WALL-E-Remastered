@@ -1,0 +1,53 @@
+name: Publish WALL-E Remastered
+on:
+  push:
+    branches: [main]
+    paths: ['release/VERSION']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: walle-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Johnnyfuse/WALL-E-Remastered' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read release files at the selected commit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA"
+          $version = (Invoke-RestMethod "$root/release/VERSION").Trim()
+          if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $exe = 'WALL-E-Remastered-Setup.exe'
+          foreach ($file in @($exe, 'SHA256.txt')) {
+            Invoke-WebRequest "$root/download/$file" -OutFile $file
+          }
+          Invoke-WebRequest "$root/release/$version.md" -OutFile notes.md
+          $checksum = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content SHA256.txt -Raw).Trim()
+          if ($expected -cne "$checksum  $exe") { throw 'Installer checksum mismatch' }
+          $info = (Get-Item $exe).VersionInfo
+          if ($info.FileVersion -ne "$version.0") { throw 'Installer version mismatch' }
+          if (!(Get-Content notes.md -Raw).Contains($version)) { throw 'Check release notes' }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Publish the verified installer and its checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$env:VERSION"
+          $repo = $env:GITHUB_REPOSITORY
+          $tags = gh api "repos/$repo/git/matching-refs/tags/$tag" --jq '.[].ref'
+          if ($LASTEXITCODE) { throw 'Could not check tags' }
+          if ($tags -contains "refs/tags/$tag") { throw "Tag $tag already exists. No changes made." }
+          gh release create $tag WALL-E-Remastered-Setup.exe SHA256.txt --repo $repo --target $env:GITHUB_SHA --title "WALL-E Remastered $env:VERSION Universal" --notes-file notes.md
+          if ($LASTEXITCODE) { throw 'Release failed. Check for a draft before retrying.' }
