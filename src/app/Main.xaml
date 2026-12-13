@@ -85,6 +85,28 @@
  <Style x:Key="Caption" TargetType="TextBlock">
   <Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#9CB0B9"/>
  </Style>
+     <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="#E9F4FA"/><Setter Property="FontSize" Value="15"/><Setter Property="Padding" Value="12,6"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border Name="pick" Background="#1F2D36" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+       <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="pick" Property="Background" Value="#3A5563"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="pick" Property="Opacity" Value="0.38"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
+     <Style TargetType="ComboBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="#F2F6F8"/><Setter Property="Height" Value="40"/><Setter Property="MaxDropDownHeight" Value="262"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+       <Grid Name="select"><ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+        <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+         <Border Name="pick" Background="#0F181E" BorderThickness="1" BorderBrush="#3D515C" CornerRadius="4"><Path Data="M0,0L5,5L10,0" Stroke="#91DDEA" StrokeThickness="1.6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/></Border>
+         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="pick" Property="BorderBrush" Value="#86DDEA"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></ToggleButton.Template>
+       </ToggleButton>
+       <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+       <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
+        <Border MinWidth="{Binding ActualWidth,ElementName=select}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="#1F2D36" BorderBrush="#526B79" BorderThickness="1"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border>
+       </Popup></Grid>
+       <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="select" Property="Opacity" Value=".46"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Foreground" Value="#8DEDFC"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
 </Window.Resources>
 <Viewbox Stretch="Uniform">
  <Border x:Name="Shell" Width="1060" Height="680" BorderBrush="#45545C" BorderThickness="1" Background="#171F25">
@@ -95,9 +117,10 @@
      <Path Fill="#FFB936" Data="M0,17 L7,0 H13 L6,17 Z M10,17 L17,0 H23 L16,17 Z M20,17 L27,0 H33 L26,17 Z"/>
      <TextBlock Text="WALL-E" Margin="13,0,7,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
      <TextBlock Text="REMASTERED" FontSize="13" FontWeight="SemiBold" Foreground="#A7BAC4" VerticalAlignment="Center"/>
-     <TextBlock Text="  /  0.22.0" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
+     <TextBlock Text="  /  0.23.0" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,6,4">
+     <Button Name="GameSwitch" Content="Настройки игры" Foreground="#FFCC63" Margin="0,1,10,1" Padding="15,2"/>
      <Button Name="DevSwitch" Content="‹/›   Разработчик" Foreground="#8FE4F3" Background="#192932" BorderBrush="#36525F" Margin="0,1,14,1" Padding="15,2" ToolTip="Выбор уровня и условий запуска"/>
      <Button Name="Minimize" Width="42" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 6 H13"/></Button>
      <Button Name="Quit" Width="42" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 0 L12 12 M0 12 L12 0"/></Button>
@@ -161,6 +184,7 @@
     <Grid Grid.Column="1" Margin="36,22,36,16" Name="Controls">
      <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="66"/><RowDefinition Height="230"/><RowDefinition Height="152"/><RowDefinition/></Grid.RowDefinitions>
      <TextBlock Text="Графика" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Button Name="TextureInstall" HorizontalAlignment="Right" Margin="0,0,135,0" VerticalAlignment="Center" Padding="13,6" BorderBrush="#466170" Foreground="#93DDEA" ToolTip="Собрать все 4 131 текстуры заранее. Требуется 7,6 ГиБ. Без пакета масштабирование работает при загрузке."/>
      <Button Name="Reset" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,6" ToolTip="Вернуть значения полного профиля">
       <StackPanel Orientation="Horizontal"><Path Stroke="#AFC5D0" StrokeThickness="1.6" Data="M1 6 A7 7 0 1 1 1 11 M1 1V6H6" VerticalAlignment="Center" Margin="0,0,9,0"/><TextBlock Text="Сбросить"/></StackPanel>
      </Button>
@@ -177,7 +201,10 @@
      </Grid>
      <StackPanel Grid.Row="3" Margin="0,8,0,0">
       <Rectangle Fill="#36434B" Height="1" Margin="0,0,0,5"/>
-      <CheckBox Name="HD" Content="Текстуры ×2"/>
+      <Grid Height="34">
+       <TextBlock Text="Масштаб текстур" FontSize="15" VerticalAlignment="Center"/>
+       <ComboBox Name="TextureScale" HorizontalAlignment="Right" Width="254" Height="32" AutomationProperties.Name="Масштаб текстур"/>
+      </Grid>
       <CheckBox Name="Temporal" Content="Стабилизация света и SSR"/>
       <CheckBox Name="Bounce" Content="Глобальный свет (SSGI)"/>
       <CheckBox Name="AO" Content="Затенение в углублениях"/>
@@ -199,6 +226,42 @@
     </Grid>
    </Border>
    <Rectangle Grid.Row="1" Fill="{StaticResource Hazard}" Height="7" HorizontalAlignment="Left" Width="420" VerticalAlignment="Top" IsHitTestVisible="False"/>
+   <Grid Name="OptionsPanel" Grid.Row="1" Background="#171F25" Visibility="Collapsed">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="470"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="#1D2931" Padding="30,21,30,20" BorderBrush="#344650" BorderThickness="0,0,1,0">
+     <StackPanel>
+      <TextBlock Text="Видео" FontSize="27" FontWeight="SemiBold"/>
+      <TextBlock Text="НАСТРОЙКИ ОРИГИНАЛЬНОЙ ИГРЫ" Style="{StaticResource Caption}" Foreground="#FFBE43" Margin="0,4,0,18"/>
+      <TextBlock Text="Видеокарта" Margin="0,0,0,7" FontSize="15"/>
+      <ComboBox Name="VideoAdapter" AutomationProperties.Name="Видеокарта"/>
+      <UniformGrid Name="OptionsRows" Columns="1" Rows="5" Height="245" Margin="0,8,0,4"/>
+      <Border Background="#122029" Padding="14,11" CornerRadius="5">
+       <TextBlock Name="OptionsHelp" FontSize="14" TextWrapping="Wrap" LineHeight="20" Foreground="#A9CAD4" Text="Для обновлённых текстур выбери высокое качество. Масштаб ×1–×4 настраивается в разделе «Графика»."/>
+      </Border>
+      <Button Name="NativeSetup" Content="Открыть GameSetup   ↗" ToolTip="Язык, настройки по умолчанию, мышь и контроллеры. Штатная программа может сбросить разрешение." HorizontalAlignment="Left" BorderBrush="#44616F" Foreground="#94DFEF" Margin="0,12,0,0" Padding="17,8"/>
+     </StackPanel>
+    </Border>
+    <Grid Grid.Column="1" Margin="28,21,30,20">
+     <Grid.RowDefinitions><RowDefinition Height="51"/><RowDefinition Height="57"/><RowDefinition Height="36"/><RowDefinition/><RowDefinition Height="58"/><RowDefinition Height="48"/></Grid.RowDefinitions>
+     <TextBlock Text="Управление" FontSize="27" FontWeight="SemiBold"/>
+     <Grid Grid.Row="1">
+      <ComboBox Name="Player" Width="188" HorizontalAlignment="Left" AutomationProperties.Name="Игрок"/>
+      <ComboBox Name="Context" Margin="200,0,0,0" AutomationProperties.Name="Режим управления"/>
+     </Grid>
+     <Grid Grid.Row="2" Margin="0,0,18,0" VerticalAlignment="Center">
+      <TextBlock Text="ДЕЙСТВИЕ" Style="{StaticResource Caption}"/>
+      <TextBlock Text="ОСНОВНАЯ" Margin="0,0,125,0" HorizontalAlignment="Right" Width="115" TextAlignment="Center" Style="{StaticResource Caption}"/>
+      <TextBlock Text="ВТОРАЯ" HorizontalAlignment="Right" Width="115" TextAlignment="Center" Style="{StaticResource Caption}"/>
+     </Grid>
+     <ScrollViewer Name="KeyScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto"><StackPanel Name="Bindings"/></ScrollViewer>
+     <TextBlock Name="KeysHint" Grid.Row="4" Foreground="#B4CDD6" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="5" VerticalAlignment="Bottom">
+      <Button Name="OptionsCancel" Padding="22,10" Content="Отмена"/>
+      <Button Name="OptionsApply" Background="#FFBD40" Foreground="#162027" Padding="34,10" Margin="12,0,0,0" Content="Применить"/>
+     </StackPanel>
+    </Grid>
+   </Grid>
+
    <Grid Name="DevPanel" Grid.Row="1" Background="#171F25" Visibility="Collapsed">
     <Grid.Resources>
      <Style TargetType="ScrollBar">
@@ -222,28 +285,6 @@
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="item" Property="Background" Value="#24353F"/></Trigger>
         <Trigger Property="IsSelected" Value="True"><Setter TargetName="item" Property="BorderBrush" Value="#FFBD40"/><Setter TargetName="item" Property="Background" Value="#32404B"/></Trigger>
        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-     </Style>
-     <Style TargetType="ComboBoxItem">
-      <Setter Property="Foreground" Value="#E9F4FA"/><Setter Property="FontSize" Value="15"/><Setter Property="Padding" Value="12,6"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border Name="pick" Background="#1F2D36" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
-       <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="pick" Property="Background" Value="#3A5563"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="pick" Property="Opacity" Value="0.38"/></Trigger></ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-     </Style>
-     <Style TargetType="ComboBox">
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="#F2F6F8"/><Setter Property="Height" Value="40"/><Setter Property="MaxDropDownHeight" Value="262"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
-       <Grid Name="select"><ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-        <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-         <Border Name="pick" Background="#0F181E" BorderThickness="1" BorderBrush="#3D515C" CornerRadius="4"><Path Data="M0,0L5,5L10,0" Stroke="#91DDEA" StrokeThickness="1.6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/></Border>
-         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="pick" Property="BorderBrush" Value="#86DDEA"/></Trigger></ControlTemplate.Triggers>
-        </ControlTemplate></ToggleButton.Template>
-       </ToggleButton>
-       <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
-       <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
-        <Border MinWidth="{Binding ActualWidth,ElementName=select}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="#1F2D36" BorderBrush="#526B79" BorderThickness="1"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border>
-       </Popup></Grid>
-       <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="select" Property="Opacity" Value=".46"/></Trigger><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Foreground" Value="#8DEDFC"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
      </Style>
     </Grid.Resources>

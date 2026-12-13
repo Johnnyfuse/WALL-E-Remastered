@@ -34,7 +34,7 @@
         };
         if(!upload(dst.tex,rgba.data()))return false;
         if(usePBR&&!upload(dst.orm,rgba.data()+plane/4))report("PBR upload failure %08x; original relief retained",s.id);
-        if(!(s.flags&1)&&s.dim>=16&&s.dim<=512&&(s.format==1||s.format==5)){
+        if(!(s.flags&1)){
             dst.hdId=s.id;dst.hdDim=s.dim;
         }
         dst.size=cost;bytesUsed+=cost;

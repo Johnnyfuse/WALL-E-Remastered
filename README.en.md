@@ -2,13 +2,19 @@
 
 [Русский](README.md) · **English**
 
-**Unofficial graphics mod for WALL-E (2008) on PC · 0.22.0 Universal**
+**Unofficial graphics mod for WALL-E (2008) on PC · 0.23.0 Universal**
 
 WALL-E Remastered keeps the original texture artwork and changes how surfaces respond to light. On Earth, lamps bring out the dents in metal panels. Aboard the Axiom, polished floors reflect objects in view. The launcher lets you adjust the graphics, preview stickers on WALL-E and EVE, or jump straight to a chapter.
 
 > **Created with AI assistance.** The project uses OpenAI Codex (GPT-6) and Universal Modder for development and testing. The project creator directed the work, chose the visual changes, tested builds, and reported bugs. [Read the full credits](#ai-assistance-and-credits).
 
 [**Download for Windows x64**](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/WALL-E-Remastered-Setup.exe) · [SHA-256](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/SHA256.txt) · [All releases](https://github.com/Johnnyfuse/WALL-E-Remastered/releases) · [Player guide (RU)](docs/PLAYER-GUIDE.md) · [Changelog (RU)](CHANGELOG.txt) · [Build from source (RU)](docs/BUILD.md)
+
+## 4× texture pack and game settings
+
+In the launcher, click **Установить пакет ×4** (Install 4× pack). This offline step needs another 7.7 GiB. The launcher builds 4,131 maps from your installed game. Four AI-generated detail textures add surface variation to 3,859 eligible maps. The game keeps the original 272 utility maps. Without the pack, the renderer reconstructs surfaces on demand.
+
+[Download the four DDS detail textures](download/WALL-E-HD-Materials.zip) · The installer already includes them. **Настройки игры** (Game settings) provides adapter, resolution, anti-aliasing, texture quality, filtering, anisotropy and keyboard bindings for both players. Use the original GameSetup for language and controllers if available.
 
 ## Original vs. Remastered
 
@@ -35,7 +41,7 @@ The original Steam release is on the left and the mod is on the right. Click a s
 | Surface detail and materials | The installer generates 4,131 sets of material maps from the original textures. These control surface relief, gloss, roughness, metallic appearance, and glow. |
 | Screen-space reflections (SSR) | Reflective surfaces show objects visible on screen. On the Axiom, the mod hides two types of simulated reflections when SSR renders successfully. |
 | Screen-space global illumination (SSGI) | Light bouncing off a surface casts some of its color onto nearby objects. Stabilization reduces flicker in indirect lighting and reflections as you move. |
-| 2× textures | The GPU doubles the width and height of supported color textures. For example, WALL-E’s body texture goes from 512 × 512 to 1024 × 1024. |
+| Texture scale | Economy 1×, Balanced 2×, Full 4×. Custom supports all four options including 3×. |
 | Workshop | Rotate and zoom in on 3D models of WALL-E and EVE. Choose from five sticker designs or import a PNG, then pick a side and adjust the size. |
 | Developer panel | Choose from 37 starting points, including 27 story chapters. Search by map or mission, select one of nine character models, set starting health and laser charge, or skip cutscenes. |
 
@@ -61,7 +67,7 @@ For 0.22.0, we tested installation and removal on test copies. At 2560 × 1440 o
 
 ## Installation
 
-1. Make sure you have Windows 10 or 11 (x64), .NET Framework 4.8, the DirectX 9 components required by the game, and at least **1,050 MiB** of free disk space. Close the game and launcher.
+1. Make sure you have Windows 10 or 11 (x64), .NET Framework 4.8, the DirectX 9 components required by the game, and at least **1,550 MiB** of free disk space. Close the game and launcher.
 2. Download [WALL-E-Remastered-Setup.exe](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/WALL-E-Remastered-Setup.exe). The installer and launcher are unsigned. You can verify the download against the [published SHA-256 checksum](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/SHA256.txt).
 3. Check the detected folder. If needed, click **Browse** (Обзор…) and select the folder containing `WALL-E.exe` or its parent folder. The parent folder should also contain `LibPc_Common\shaders`.
 4. Leave the desktop shortcut option checked and click **Install** (Установить). Wait for the installer to generate the material maps. It places the mod in a `Remastered` folder next to `WALL-E.exe`.
@@ -78,7 +84,7 @@ During a session, the launcher places a local Direct3D 9 module (`d3d9.dll`) nex
 
 ## Limitations and bug reports
 
-SSR and SSGI rely on what the camera can see. Some reflections and indirect lighting may disappear as you turn the camera. The 2× texture option preserves the original artwork but cannot recover missing detail. Missions can override your choice of character or abilities. Network play and split-screen modes are untested.
+SSR and SSGI rely on what the camera can see. Some reflections and indirect lighting may disappear as you turn the camera. Texture scaling preserves the original artwork but cannot recover missing detail. Missions can override your choice of character or abilities. Network play and split-screen modes are untested.
 
 When [reporting a bug](https://github.com/Johnnyfuse/WALL-E-Remastered/issues), include the mod version, game edition, Windows version, GPU, graphics preset, level name, and steps to reproduce the problem. Attach a screenshot or the relevant lines from `Remastered\render.log` and `session-status.log`. The [player guide (RU)](docs/PLAYER-GUIDE.md) lists the session log location. Remove personal information from paths and logs before posting.
 

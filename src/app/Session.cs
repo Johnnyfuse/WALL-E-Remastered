@@ -49,8 +49,12 @@ partial class Mod {
         buffer.AppendLine("AOTier="+tier);
         if(settings.ContainsKey("GraphicsPBR"))entry("PBR",0,150);
         else buffer.AppendLine("PBR="+(settings.ContainsKey("LauncherProfile")&&settings["LauncherProfile"]=="0"?"0":settings.ContainsKey("LauncherProfile")&&settings["LauncherProfile"]=="1"?"75":"100"));
-        if(settings.ContainsKey("GraphicsHD"))entry("HD",0,1);
-        else buffer.AppendLine("HD="+(settings.ContainsKey("LauncherProfile")&&settings["LauncherProfile"]=="0"?"0":"1"));
+        // Older profiles store only HD. Preserve an explicit custom opt-out.
+        int scale=profile=="0"?1:profile=="2"?4:2;
+        if(profile=="3"&&settings.ContainsKey("GraphicsHD")&&settings["GraphicsHD"]=="0")scale=1;
+        if(settings.ContainsKey("GraphicsTextureScale"))scale=entry("TextureScale",1,4);
+        else buffer.AppendLine("TextureScale="+scale);
+        buffer.AppendLine("HD="+(scale==1?0:1));
         foreach(string s in new[]{"Temporal","Bounce","AO"})entry(s,0,1);
         section="Workshop";buffer.AppendLine("[Workshop]");
         for(int j=0;j<2;j++){

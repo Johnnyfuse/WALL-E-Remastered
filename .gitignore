@@ -35,3 +35,6 @@
 !/release/
 !/release/VERSION
 !/release/*.md
+
+!/src/pbr/materials.bgra
+!/download/WALL-E-HD-Materials.zip

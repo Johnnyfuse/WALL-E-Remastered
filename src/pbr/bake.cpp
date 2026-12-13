@@ -86,3 +86,5 @@ extern "C" __declspec(dllexport) int generate(const unsigned char* src,int dim,i
     }
     return code;
 }
+
+#include "color.hpp"

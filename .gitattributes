@@ -4,3 +4,6 @@
 *.png binary
 *.ico binary
 *.inc linguist-generated=true
+
+*.bgra binary
+*.zip binary

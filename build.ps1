@@ -29,10 +29,10 @@ try {
         "/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\PresentationFramework.dll",
         "/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",
         "/resource:$app\shaders.delta,patch","$app\Core.cs","$app\Edition.cs",'LocalHashes.cs')
-    & $compiler /out:WALL-E-Launcher.exe @common "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
+    & $compiler /out:WALL-E-Launcher.exe @common '/resource:TextureBuilder.exe,textureBuilder' "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\GameOptions.cs" "$app\TextureSetup.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
     if ($LASTEXITCODE) { throw 'Launcher compilation failed.' }
     $name = 'WALL-E-Remastered-Setup.exe'
-    & $compiler "/out:$name" @common /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/resource:$app\Setup.xaml,Setup.xaml" "/resource:$app\index.dat,maps" '/resource:bake.dll,bake' '/resource:WalleSoft.dll,renderer' '/resource:WALL-E-Launcher.exe,launcher' "/resource:$PSScriptRoot\docs\PLAYER-GUIDE.md,readme" "$app\Baker.cs" "$app\Install.cs" "$app\Setup.cs"
+    & $compiler "/out:$name" @common /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/resource:$app\Setup.xaml,Setup.xaml" "/resource:$app\index.dat,maps" "/resource:$app\..\pbr\materials.bgra,atlas" '/resource:bake.dll,bake' '/resource:WalleSoft.dll,renderer' '/resource:WALL-E-Launcher.exe,launcher' "/resource:$PSScriptRoot\docs\PLAYER-GUIDE.md,readme" "$app\Baker.cs" "$app\Install.cs" "$app\Setup.cs"
     if ($LASTEXITCODE) { throw 'Installer compilation failed.' }
     ((Get-FileHash -LiteralPath $name).Hash.ToLowerInvariant()+'  '+$name) | Set-Content -LiteralPath 'SHA256.txt' -Encoding ascii
     Write-Output (Join-Path $dest $name)

@@ -11,6 +11,8 @@ partial class Mod {
     [DllImport("kernel32.dll")]static extern bool FreeLibrary(IntPtr h);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate int Generate(byte[] src,int dim,int fmt,uint id,[Out]byte[] dst,[Out]float[] ctrl);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate int Rebuild(byte[] src,int dim,int fmt,uint id,[Out]byte[] dst);
     static string Str(BinaryReader r){return Encoding.UTF8.GetString(r.ReadBytes(r.ReadInt32()));}
     static uint Fnv(byte[] data){uint v=2166136261u;unchecked{for(int i=0;i<data.Length;i++)v=(v^data[i])*16777619u;}return v;}
     internal static void Extract(string key,string file){
@@ -33,9 +35,12 @@ partial class Mod {
         Need(lib!=IntPtr.Zero,"Не удалось загрузить генератор материалов.");
         try{
             var generate=(Generate)Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib,"generate"),typeof(Generate));
+            var rebuild=(Rebuild)Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib,"rebuild"),typeof(Rebuild));
+            const long maps=1018489728;
+            var kinds=new SortedDictionary<uint,byte>();
             using(var index=new BinaryReader(Resource("maps")))
             using(var output=new FileStream(bank,FileMode.CreateNew,FileAccess.Write,FileShare.None,131072)){
-                int total=0,last=-1;
+                int total=0,last=-1,colours=0;
                 while(index.BaseStream.Position<index.BaseStream.Length){
                     string name=Str(index),hash=Str(index);
                     int count=index.ReadInt32();
@@ -49,15 +54,27 @@ partial class Mod {
                         int pixels=dim*dim;
                         byte[] src=new byte[fmt==1?pixels/2:fmt==5?pixels:fmt==16?pixels*2:pixels*4],dst=new byte[pixels*8];
                         Buffer.BlockCopy(a,fmt==1||fmt==5?145:fmt==16?17:16,src,0,src.Length);
-                        Need(Fnv(src)==item[0]&&generate(src,dim,fmt,item[0],dst,new float[8])>=0&&Fnv(dst)==item[4],"Не удалось построить карты материала для "+name);
+                        int kind=generate(src,dim,fmt,item[0],dst,new float[8]);
+                        Need(Fnv(src)==item[0]&&kind>=0&&Fnv(dst)==item[4],"Не удалось построить карты материала для "+name);
+                        kinds.Add(item[0],(byte)(kind%10));
                         if(output.Position!=item[3])output.Position=item[3];
                         output.Write(dst,0,dst.Length);
-                        int step=(int)(output.Position*83/1018489728);
+                        int step=(int)(output.Position*83/maps);
+                        byte[] rgb=new byte[pixels*4];
+                        int ok=rebuild(src,dim,fmt,item[0],rgb);
+                        Need(ok>=0,"Не удалось восстановить текстуру для "+name);
+                        colours+=ok;
+                        output.Position=maps+item[3]/2;
+                        output.Write(rgb,0,rgb.Length);
                         total++;
-                        if(step>last){report(6+step,"Рельеф и PBR   ·   "+total+" / 4131");last=step;}
+                        if(step>last){report(6+step,"Цвет, рельеф и PBR   ·   "+total+" / 4131");last=step;}
                     });
                 }
-                Need(total==4131&&output.Length==1018489728,"Неполный набор карт.");
+                Need(total==4131&&colours==3859&&output.Length==maps+maps/2,"Неполный набор карт.");
+                output.Position=output.Length;
+                using(var atlas=Resource("atlas"))atlas.CopyTo(output);
+                foreach(byte kind in kinds.Values)output.WriteByte(kind);
+                Need(output.Length==maps+maps/2+512*512*4+4131,"Неполный атлас материалов.");
             }
         } finally{FreeLibrary(lib);File.Delete(file);}
         report(91,"Проверяем 4 131 комплект карт");Verify(bank,BankHash);

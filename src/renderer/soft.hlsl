@@ -5,13 +5,19 @@ sampler2D fine : register(s1);
 float4 stepUV : register(c0);
 float4 tuning : register(c49);
 float4 lampScale : register(c50);
-// Reconstruct 2x RGB in texture space. Every destination sample is exactly
-// one quarter texel from the nearest source centre in both directions.
+// Catmull-Rom weights in source texels. Odd scales include texel centres.
+float4 hdMaterial : register(c1);
+float4 cubicHD(float t){
+    float t2=t*t,t3=t*t2;
+    return float4(-t+2*t2-t3,2-5*t2+3*t3,t+4*t2-3*t3,t3-t2)*.5;
+}
 float hdY(float3 c){return dot(c,float3(.25,.625,.125));}
 float4 rebuildHD(float2 uv:TEXCOORD0):COLOR0{
     float2 xy=uv*stepUV.y;
     float2 pos=(floor(xy)+.5)*stepUV.x;
-    float2 dir=sign(frac(xy)-.5)*stepUV.x;
+    float2 t=abs(frac(xy)-.5);
+    float2 dir=(2*step(.5,frac(xy))-1)*stepUV.x;
+    float4 h=cubicHD(t.x),v=cubicHD(t.y);
     // Explicit rows for the legacy D3DX compiler.
     float4 t00=tex2D(source,pos+dir*float2(-1,-1));
     float4 up=tex2D(source,pos+dir*float2(0,-1));
@@ -29,28 +35,39 @@ float4 rebuildHD(float2 uv:TEXCOORD0):COLOR0{
     float4 t31=tex2D(source,pos+dir*float2(0,2));
     float4 t32=tex2D(source,pos+dir*float2(1,2));
     float4 t33=tex2D(source,pos+dir*float2(2,2));
-    float3 row0=(-9*t00.rgb+111*up.rgb+29*t02.rgb-3*t03.rgb)/128;
-    float3 row1=(-9*left.rgb+111*a.rgb+29*b.rgb-3*t13.rgb)/128;
-    float3 row2=(-9*t20.rgb+111*c.rgb+29*e.rgb-3*t23.rgb)/128;
-    float3 row3=(-9*t30.rgb+111*t31.rgb+29*t32.rgb-3*t33.rgb)/128;
-    float3 rgb=(-9*row0+111*row1+29*row2-3*row3)/128;
-    float4 lin=(9*a+3*b+3*c+e)/16;
+    float3 row0=h.x*t00.rgb+h.y*up.rgb+h.z*t02.rgb+h.w*t03.rgb;
+    float3 row1=h.x*left.rgb+h.y*a.rgb+h.z*b.rgb+h.w*t13.rgb;
+    float3 row2=h.x*t20.rgb+h.y*c.rgb+h.z*e.rgb+h.w*t23.rgb;
+    float3 row3=h.x*t30.rgb+h.y*t31.rgb+h.z*t32.rgb+h.w*t33.rgb;
+    float3 rgb=v.x*row0+v.y*row1+v.z*row2+v.w*row3;
+    float4 lin=lerp(lerp(a,b,t.x),lerp(c,e,t.x),t.y);
     float3 lo=min(min(a.rgb,b.rgb),min(c.rgb,e.rgb));
     float3 hi=max(max(a.rgb,b.rgb),max(c.rgb,e.rgb));
     // When one diagonal is smooth, follow it instead of blurring across it.
     float da=abs(hdY(a.rgb-e.rgb)), db=abs(hdY(b.rgb-c.rgb));
     float contrast=hdY(hi-lo);
     float direction=(db-da)/(da+db+.026);
-    float3 diag=direction>0?.75*a.rgb+.25*e.rgb:.5*a.rgb+.25*(b.rgb+c.rgb);
+    // Barycentric interpolation preserves ramps on both diagonals.
+    float d=direction>0?min(t.x,t.y):0;
+    float3 diag=(1-t.x-t.y+d)*a.rgb+(t.x-d)*b.rgb+(t.y-d)*c.rgb+d*e.rgb;
     rgb=lerp(rgb,diag,.74*abs(direction)*smoothstep(.035,.28,contrast));
     // Luma-only local contrast avoids amplifying chroma errors in BC blocks.
     float reliefY=hdY(a.rgb-.25*(left.rgb+b.rgb+up.rgb+c.rgb));
-    float amount=smoothstep(.015,.085,contrast)*(1-.64*smoothstep(.26,.7,contrast));
-    rgb+=clamp(reliefY*.33,-.058,.058)*amount;
+    float amount=saturate(1-2*max(t.x,t.y))*smoothstep(.015,.085,contrast)*(1-.64*smoothstep(.26,.7,contrast));
+    rgb+=clamp(reliefY*.19,-.034,.034)*amount;
     float3 extent=min(.018,(hi-lo)*.092);
     rgb=clamp(rgb,lo-extent,hi+extent);
     // Keep native interpolation at cutouts. The actual alpha still comes from s0.
     float mask=saturate(1-4*(max(max(a.a,b.a),max(c.a,e.a))-min(min(a.a,b.a),min(c.a,e.a))));
+    // Atlas RGBA = steel, enamel, grit, rubber. Keep paint lettering,
+    // high-contrast edges, very dark and very bright surfaces clean.
+    float4 micro=tex2D(fine,uv*stepUV.z)-128.0/255.0;
+    float chroma=max(rgb.r,max(rgb.g,rgb.b))-min(rgb.r,min(rgb.g,rgb.b));
+    micro.r=lerp(micro.r,micro.g,smoothstep(.07,.24,chroma));
+    float l=hdY(rgb);
+    float visibility=smoothstep(.025,.23,l)*(1-smoothstep(.78,.99,l));
+    visibility*=1-smoothstep(.16,.48,contrast);
+    rgb+=clamp(dot(micro,hdMaterial)*stepUV.w,-.085,.085)*visibility;
     return float4(lerp(lin.rgb,rgb,mask),lin.a);
 }
 

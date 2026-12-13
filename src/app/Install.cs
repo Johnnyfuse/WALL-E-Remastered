@@ -8,7 +8,7 @@ using Microsoft.Win32;
 using System.Runtime.InteropServices;
 partial class Mod {
     internal const string Marker="Steam-331750.014";
-    internal static readonly string[] Known={BindingFile,LauncherName,"WalleSoft.dll","surfaces.bin","README.md",Marker,"render.log"};
+    internal static readonly string[] Known={BindingFile,LauncherName,"WalleSoft.dll","surfaces.bin","Textures4.bin","README.md",Marker,"render.log"};
     static string Value(string file,string key){
         if(!File.Exists(file))return null;
         var m=Regex.Match(File.ReadAllText(file),"\""+key+"\"\\s*\"([^\"]+)\"",RegexOptions.IgnoreCase);
@@ -53,7 +53,7 @@ partial class Mod {
         string id=Join(target,Marker);
         if(!File.Exists(id))return false;
         string version=File.ReadAllText(id).Trim();
-        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0)\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
+        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.0)\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
     }
     internal static void CheckContents(string dir){
         Plain(dir);Need(Ours(dir),"В папке Remastered уже есть другие файлы. Выберите исходную папку игры.");
@@ -83,7 +83,7 @@ partial class Mod {
         Validate(game,true);
         Inspect(game);
         Verify(Join(game,@"DATAS\P_WALLE.DPC"),WallHash);Verify(Join(game,@"DATAS\P_EVE.DPC"),EveHash);
-        Need(new DriveInfo(Path.GetPathRoot(game)).AvailableFreeSpace>1050L*1024*1024,"Для установки нужно 1 050 МиБ свободного места.");
+        Need(new DriveInfo(Path.GetPathRoot(game)).AvailableFreeSpace>1550L*1024*1024,"Для установки нужно 1 550 МиБ свободного места.");
     }
     internal static void Install(string game,bool remove,Action<int,string> report,string expected){
         Need(remove || Inspect(game).Token==expected,"Выбранная версия игры изменилась. Откройте установщик ещё раз.");
@@ -104,7 +104,7 @@ partial class Mod {
                     Put(Join(temp,BindingFile),Encoding.ASCII.GetBytes(ed.Token));
                     Extract("launcher",Join(temp,LauncherName));Extract("renderer",Join(temp,"WalleSoft.dll"));
                     Extract("readme",Join(temp,"README.md"));Verify(Join(temp,"WalleSoft.dll"),RendererHash);
-                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.22.0"));
+                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.23.0"));
                     Bake(game,temp,report);
                     Validate(game,true);
                     Need(Inspect(game).Token==expected,"Во время установки изменился WALL-E.exe.");

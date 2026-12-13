@@ -21,10 +21,10 @@ using System.Windows.Shell;
 [assembly: AssemblyTitle("WALL-E Remastered")]
 [assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.22.0.0")]
+[assembly: AssemblyVersion("0.23.0.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
-    static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","HD"};
+    static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","TextureScale"};
     static readonly string[] captions={"Плотность теней","Рельеф текстур","Яркость ламп","Объёмный свет","Отражения (SSR)","Материалы (PBR)"};
     static readonly string[] tips={
       "Плотность динамических теней. В режимах «Полный» и «Свой» доступны карты двух ламп.",
@@ -36,7 +36,7 @@ partial class Launcher {
       "Сглаживает свет и отражения при движении камеры. Работает с SSGI или SSR.",
       "SSGI переносит цвет соседних поверхностей с учётом преград. Учитываются только видимые объекты.",
       "GTAO затемняет стыки и области под предметами. В «Экономном» используется SSAO.",
-      "Удваивает разрешение цветовых текстур. Анизотропная фильтрация до 16×. Кэш до 128 МиБ."
+      "×1 сохраняет оригинал. ×2–×4 восстанавливают цвет и добавляют фактуру. Максимальный кэш при ×4 — 384 МиБ."
     };
     static readonly string[] profileTips={
       "Уменьшает нагрузку. Отключает SSR, объёмный и глобальный свет.",
@@ -45,13 +45,13 @@ partial class Launcher {
       "Свой профиль сохраняется отдельно. 100 % соответствует полному профилю."
     };
     static readonly int[][] defaults={
-      new[]{80,60,75,0,0,0,0,0,1,0},new[]{90,85,90,65,80,75,1,0,1,1},new[]{100,100,100,100,100,100,1,1,1,1}
+      new[]{80,60,75,0,0,0,0,0,1,1},new[]{90,85,90,65,80,75,1,0,1,2},new[]{100,100,100,100,100,100,1,1,1,4}
     };
     readonly string work,settings,runner;
     readonly Window w;
     readonly Slider[] sliders=new Slider[6];
     readonly TextBlock[] numbers=new TextBlock[6];
-    readonly CheckBox[] checks=new CheckBox[4];
+    readonly CheckBox[] checks=new CheckBox[3];
     readonly RadioButton[] tabs=new RadioButton[4];
     readonly DispatcherTimer saver=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(230) };
     readonly DispatcherTimer watch=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(800) };
@@ -81,9 +81,11 @@ partial class Launcher {
         C<Button>("Play").Click+=(s,e)=>Run(false);
         C<Button>("Recover").Click+=(s,e)=>Run(true);
         C<Button>("Reset").Click+=(s,e)=>{custom=(int[])defaults[2].Clone();Select(2);Changed();};
-        w.Closing+=(s,e)=>{if(dirty&&!Save()&&MessageBox.Show(w,"Не удалось сохранить параметры. Закрыть без сохранения?",AppName,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)e.Cancel=true;};
+        w.Closing+=(s,e)=>{if(buildingTextures){e.Cancel=true;return;}if(dirty&&!Save()&&MessageBox.Show(w,"Не удалось сохранить параметры. Закрыть без сохранения?",AppName,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)e.Cancel=true;};
         w.Closed+=(s,e)=>{closed=true;saver.Stop();watch.Stop();};
-        w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape){
+        w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape&&!buildingTextures){
+            if(C<ComboBox>("TextureScale").IsDropDownOpen)return;
+            if(OptionsOpen){OptionsBack();e.Handled=true;return;}
             if(DeveloperOpen){if(new[]{"Actor","Health","Laser","Category"}.Any(k=>Field(k).IsDropDownOpen))return;DevToggle();e.Handled=true;}
             else w.Close();
         }};
@@ -97,6 +99,7 @@ partial class Launcher {
         Select(profile);
         SetupWorkshop();
         DeveloperSetup();
+        OptionsSetup();
         saver.Tick+=(s,e)=>{saver.Stop();Save();};
         watch.Tick+=(s,e)=>Refresh();
         if(!ok){warning=true;Status("Не удалось прочитать настройки. Выбран полный профиль.",true);}
@@ -125,7 +128,11 @@ partial class Launcher {
             slider.ValueChanged+=(s,e)=>{if(!updating)Edit(idx);};
             Tooltip(grid,i);
         }
-        for(int i=0;i<4;i++){
+        var scale=C<ComboBox>("TextureScale");
+        scale.ItemsSource=new[]{"×1   Оригинал","×2   Баланс","×3   Высокий","×4   Максимум"};
+        scale.SelectionChanged+=(s,e)=>{if(!updating&&scale.SelectedIndex>=0)Edit(9);};
+        Tooltip(scale,9);
+        for(int i=0;i<3;i++){
             int idx=i+6;
             var box=checks[i]=C<CheckBox>(keys[i+6]);
             box.Checked+=(s,e)=>{if(!updating)Edit(idx);};
@@ -143,13 +150,14 @@ partial class Launcher {
         updating=true;profile=i;tabs[i].IsChecked=true;
         var values=Values();
         for(int k=0;k<6;k++)sliders[k].Value=values[k];
-        for(int k=0;k<4;k++)checks[k].IsChecked=values[6+k]!=0;
+        C<ComboBox>("TextureScale").SelectedIndex=values[9]-1;
+        for(int k=0;k<3;k++)checks[k].IsChecked=values[6+k]!=0;
         Sync();C<TextBlock>("Hint").Text=profileTips[i];updating=false;
     }
     void Edit(int i){
         updating=true;
         if(profile!=3)custom=(int[])defaults[profile].Clone();
-        custom[i]=i<6?(int)Math.Round(sliders[i].Value):(checks[i-6].IsChecked==true?1:0);
+        custom[i]=i==9?C<ComboBox>("TextureScale").SelectedIndex+1:i<6?(int)Math.Round(sliders[i].Value):(checks[i-6].IsChecked==true?1:0);
         profile=3;tabs[3].IsChecked=true;
         Sync();C<TextBlock>("Hint").Text=tips[i];updating=false;Changed();
     }
@@ -170,11 +178,12 @@ partial class Launcher {
             int p=data["LauncherProfile"];
             if(p<0||p>3)return false;
             if(!data.ContainsKey("PersonalPBR"))data["PersonalPBR"]=100;
-            if(!data.ContainsKey("PersonalHD"))data["PersonalHD"]=1;
+            if(!data.ContainsKey("PersonalTextureScale"))
+                data["PersonalTextureScale"]=data.ContainsKey("PersonalHD")&&data["PersonalHD"]==0?1:2;
             int[] next=new int[10];
             for(int i=0;i<10;i++){
                 int v=data["Personal"+keys[i]];
-                if(v<0||v>(i<6?150:1))return false;
+                if(v<(i==9?1:0)||v>(i<6?150:i==9?4:1))return false;
                 next[i]=v;
             }
             profile=p;ReadWorkshop(data);custom=next;return true;
@@ -182,6 +191,7 @@ partial class Launcher {
     }
     void WriteSection(StringBuilder sb,string section,int[] values){
         sb.AppendLine("["+section+"]");
+        sb.AppendLine("HD="+(values[9]==1?0:1));
         for(int i=0;i<10;i++)sb.AppendLine(keys[i]+"="+(section=="Graphics"&&i==6&&values[4]==0&&values[7]==0?0:values[i]));
     }
     bool Save(){
@@ -210,11 +220,14 @@ partial class Launcher {
     }
     bool Pending(){return Directory.Exists(Mod.Active);}
     void Refresh(){
+        if(buildingTextures)return;
         bool game=GameRunning();
         bool deps=File.Exists(runner);
         bool ready=deps&&File.Exists(Path.Combine(Mod.Game,"WALL-E.exe"))&&File.Exists(Path.Combine(work,"WalleSoft.dll"))&&File.Exists(Path.Combine(work,"surfaces.bin"));
         bool pending=Pending();
         C<Button>("Play").IsEnabled=!waiting&&!game&&ready&&!pending;
+        C<Button>("TextureInstall").IsEnabled=!waiting&&!game&&!pending&&ready;
+        C<Button>("GameSwitch").IsEnabled=!waiting&&!game&&!pending&&!SetupActive();
         C<Button>("DevStart").IsEnabled=current!=null&&C<Button>("Play").IsEnabled;
         C<TextBlock>("DevStartTitle").Text=game?"В ИГРЕ":waiting?"ПОДОЖДИТЕ…":"ЗАПУСТИТЬ УРОВЕНЬ";
         C<Button>("Recover").IsEnabled=!waiting&&!game&&deps;
