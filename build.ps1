@@ -35,10 +35,29 @@ try {
         $gz = New-Object IO.Compression.GZipStream($packed, [IO.Compression.CompressionMode]::Compress)
         try { $bytes=[IO.File]::ReadAllBytes($dll); $gz.Write($bytes,0,$bytes.Length) } finally { $gz.Dispose() }
     } finally { $packed.Dispose() }
+    $rust = if ($env:CARGO_TARGET_DIR) { [IO.Path]::GetFullPath($env:CARGO_TARGET_DIR) } else { Join-Path $dest 'rust' }
+    # Omit machine-specific paths in Rust diagnostic strings.
+    $prior = $env:CARGO_ENCODED_RUSTFLAGS
+    $flags = if ($prior) { $prior.Split([char]31) } elseif ($env:RUSTFLAGS) { $env:RUSTFLAGS -split '\s+' }
+    try {
+        $flags = @($flags | Where-Object { $_ })
+        if ($env:USERPROFILE) { $flags += "--remap-path-prefix=$env:USERPROFILE=/user" }
+        $flags += "--remap-path-prefix=$PSScriptRoot=/project"
+        if ($env:CARGO_HOME) { $flags += "--remap-path-prefix=$([IO.Path]::GetFullPath($env:CARGO_HOME))=/cargo" }
+        $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]31
+        & cargo build --locked --release --manifest-path "$PSScriptRoot\vulkan\Cargo.toml" --target-dir $rust
+        if ($LASTEXITCODE) { throw 'Rust Vulkan Lab build failed.' }
+    } finally { $env:CARGO_ENCODED_RUSTFLAGS = $prior }
+    Copy-Item -LiteralPath "$rust\release\vulkan-lab.exe" -Destination "$dest\VulkanLab.exe" -Force
+    $packed = [IO.File]::Create((Join-Path $dest 'lab.gz'))
+    try {
+        $gz = New-Object IO.Compression.GZipStream($packed, [IO.Compression.CompressionMode]::Compress)
+        try { $bytes=[IO.File]::ReadAllBytes("$dest\VulkanLab.exe"); $gz.Write($bytes,0,$bytes.Length) } finally { $gz.Dispose() }
+    } finally { $packed.Dispose() }
     & $native $VisualStudio
     if ($LASTEXITCODE) { throw 'Native build failed.' }
     $hashes = Get-Content -LiteralPath "$app\Hashes.cs" -Raw -Encoding utf8
-    foreach ($pair in @(@('RendererHash','WalleSoft.dll'),@('BakeHash','bake.dll'))) {
+    foreach ($pair in @(@('RendererHash','WalleSoft.dll'),@('BakeHash','bake.dll'),@('LabHash','VulkanLab.exe'))) {
         $hash=(Get-FileHash -LiteralPath $pair[1] -Algorithm SHA256).Hash.ToLowerInvariant()
         $hashes=$hashes -replace ($pair[0]+'="[a-f0-9]{64}"'),($pair[0]+'="'+$hash+'"')
     }
@@ -48,10 +67,10 @@ try {
         "/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\PresentationFramework.dll",
         "/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",
         "/resource:$app\shaders.delta,patch","$app\Core.cs","$app\Edition.cs",'LocalHashes.cs')
-    & $compiler /out:WALL-E-Launcher.exe @common '/resource:dxvk.gz,dxvk' '/resource:VulkanProbe.exe,probe' '/resource:TextureBuilder.exe,textureBuilder' "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\GameOptions.cs" "$app\TextureSetup.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
+    & $compiler /out:WALL-E-Launcher.exe @common '/resource:dxvk.gz,dxvk' '/resource:VulkanProbe.exe,probe' '/resource:TextureBuilder.exe,textureBuilder' "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\VulkanLab.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\GameOptions.cs" "$app\TextureSetup.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
     if ($LASTEXITCODE) { throw 'Launcher compilation failed.' }
     $name = 'WALL-E-Vulkan-Preview-Setup.exe'
-    & $compiler "/out:$name" @common /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/resource:$app\Setup.xaml,Setup.xaml" "/resource:$app\index.dat,maps" "/resource:$app\..\pbr\materials.bgra,atlas" '/resource:bake.dll,bake' '/resource:WalleSoft.dll,renderer' '/resource:WALL-E-Launcher.exe,launcher' "/resource:$PSScriptRoot\docs\PLAYER-GUIDE.md,readme" "$app\Baker.cs" "$app\Install.cs" "$app\Setup.cs"
+    & $compiler "/out:$name" @common /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/resource:$app\Setup.xaml,Setup.xaml" "/resource:$app\index.dat,maps" "/resource:$app\..\pbr\materials.bgra,atlas" '/resource:bake.dll,bake' '/resource:lab.gz,lab' "/resource:$PSScriptRoot\vulkan\NOTICES.txt,notices" '/resource:WalleSoft.dll,renderer' '/resource:WALL-E-Launcher.exe,launcher' "/resource:$PSScriptRoot\docs\PLAYER-GUIDE.md,readme" "$app\Baker.cs" "$app\Install.cs" "$app\Setup.cs"
     if ($LASTEXITCODE) { throw 'Installer compilation failed.' }
     ((Get-FileHash -LiteralPath $name).Hash.ToLowerInvariant()+'  '+$name) | Set-Content -LiteralPath 'SHA256.txt' -Encoding ascii
     Write-Output (Join-Path $dest $name)

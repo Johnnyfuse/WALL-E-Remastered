@@ -1,4 +1,5 @@
 partial class Mod {
+internal const string LabHash="0000000000000000000000000000000000000000000000000000000000000000";
 internal const string GameHash="353154f4a60bb72d443dce8d812058552c8fbc09c5d3ece610dcc7d37519eade";
 internal const string WallHash="b2650a654daf1ceaf9d830ff511ef1bc453b1df6bb45a95265592e599cf58ae5";
 internal const string EveHash="3f758b5b574f100d888b20417ca744bb597755de8c7312aca44c2a4457c94b49";

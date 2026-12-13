@@ -2,11 +2,11 @@
 
 [Русский](README.md) · **English**
 
-## 0.24.1 · Vulkan Preview
+## 0.25.0 · Vulkan Preview
 
-[**Download 0.24.1 for Windows x64**](preview/WALL-E-Vulkan-Preview-Setup.exe?raw=true) · [SHA-256](preview/SHA256.txt)
+[**Download 0.25.0 for Windows x64**](preview/WALL-E-Vulkan-Preview-Setup.exe?raw=true) · [SHA-256](preview/SHA256.txt)
 
-The launcher now lets you limit the frame rate in both modes. The default is 120 FPS. Material maps take less time to prepare on first use. [Steam test results and conditions](docs/VULKAN.md)
+Choose a resolution on the developer panel and click **Тест Vulkan**. Four scenes stress geometry, lighting and particles. The standalone Rust renderer saves screenshots, graphs and CSV files. To measure gameplay, start a chapter from the same panel and read the `DevStats` entries in `Remastered/render.log`. [Methods and results](docs/VULKAN.md)
 
 This branch builds on 0.23.2. It lets you try the current mod effects with Vulkan through [DXVK 3.2.1](https://github.com/doitsujin/dxvk/releases/tag/v3.2.1). [Build and test instructions](docs/VULKAN.md)
 

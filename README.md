@@ -2,11 +2,11 @@
 
 **Русский** · [English](README.en.md)
 
-## 0.24.1 · Vulkan Preview
+## 0.25.0 · Vulkan Preview
 
-[**Скачать 0.24.1 для Windows x64**](preview/WALL-E-Vulkan-Preview-Setup.exe?raw=true) · [SHA-256](preview/SHA256.txt)
+[**Скачать 0.25.0 для Windows x64**](preview/WALL-E-Vulkan-Preview-Setup.exe?raw=true) · [SHA-256](preview/SHA256.txt)
 
-В верхней панели лаунчера можно ограничить частоту кадров в обоих режимах. По умолчанию выбрано 120 FPS. Подготовка карт материалов при первой отрисовке теперь занимает меньше времени. [Замеры на Steam и условия проверки](docs/VULKAN.md)
+В панели разработчика выберите разрешение и нажмите **Тест Vulkan**. Четыре сцены проверяют нагрузку от геометрии, света и частиц. Отдельный рендерер на Rust сохраняет кадры, графики и CSV. Для замеров в самой игре запустите главу из этой же панели и найдите строки `DevStats` в `Remastered/render.log`. [Методика и результаты](docs/VULKAN.md)
 
 Ветка `experimental/vulkan` основана на 0.23.2. В ней можно проверить текущие эффекты мода с Vulkan через [DXVK 3.2.1](https://github.com/doitsujin/dxvk/releases/tag/v3.2.1). [Инструкция по сборке и проверке](docs/VULKAN.md)
 

@@ -1,0 +1,17 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WALL-E Remastered · Нагрузка Vulkan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1217;color:#f2f7f9;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body:before{content:"";display:block;height:6px;background:repeating-linear-gradient(120deg,#ffbc43 0 9px,#1a2025 9px 18px)}
+main{margin:auto;padding:36px 4vw;max-width:1340px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1,h2{line-height:1.15;margin:9px 0 20px}h1{font-size:clamp(30px,4.4vw,54px)}small{color:#ffbf49;font-weight:600;letter-spacing:.03em}
+header a{color:#101920;background:#ffc556;padding:10px 20px;border-radius:5px;text-decoration:none;font-weight:600}
+p{max-width:950px;color:#b7c8d0}article{display:grid;grid-template-columns:40% 1fr;background:#182229;margin:20px 0;border-radius:9px;overflow:hidden;border:1px solid #33444f}
+article a{display:block;align-self:center}img{width:100%;display:block}section{padding:22px 26px;align-self:center}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}span{font-size:13px;color:#abbdc6}b{display:block;font-size:clamp(17px,1.7vw,24px);color:#f5f8fb}svg{margin-top:14px;width:100%;background:#111a21;border-radius:4px}
+@media(max-width:900px){article{display:block}section{padding:16px}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main>
+<header><div><small>WALL-E REMASTERED　 /　 0.25.0　 /　 RUST</small><h1>Нагрузка Vulkan</h1></div><a href="frames.csv" download>Кадры · CSV ↓</a></header>
+<strong>@GPU@　 ·　 @SIZE@　 ·　 @COUNT@ кадров на сцену　 ·　 @MODE@</strong>
+<p>Синтетический тест рендерера без запуска игры. Первые 24 кадра каждой сцены исключены. Среднее время включает подготовку команд и ожидание GPU. Столбец GPU показывает время от начала прохода теней до конца отрисовки, если драйвер поддерживает замеры.</p>
+<p>Чем ниже линия, тем быстрее готов кадр. Пунктир отмечает 16,7 мс (60 FPS). Значения выше 33,3 мс выходят за шкалу и учитываются в правом столбце. У 99% кадров время не превышает P99. Нажмите на снимок, чтобы открыть его в полном размере.</p>

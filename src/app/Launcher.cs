@@ -21,7 +21,7 @@ using System.Windows.Shell;
 [assembly: AssemblyTitle("WALL-E Remastered")]
 [assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.24.1.0")]
+[assembly: AssemblyVersion("0.25.0.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
     static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","TextureScale"};
@@ -102,7 +102,7 @@ partial class Launcher {
         w.Closing+=(s,e)=>{if(buildingTextures){e.Cancel=true;return;}if(dirty&&!Save()&&MessageBox.Show(w,"Не удалось сохранить параметры. Закрыть без сохранения?",AppName,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)e.Cancel=true;};
         w.Closed+=(s,e)=>{closed=true;saver.Stop();watch.Stop();};
         w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape&&!buildingTextures){
-            if(C<ComboBox>("FrameLimit").IsDropDownOpen||C<ComboBox>("TextureScale").IsDropDownOpen)return;
+            if(C<ComboBox>("LabSize").IsDropDownOpen||C<ComboBox>("FrameLimit").IsDropDownOpen||C<ComboBox>("TextureScale").IsDropDownOpen)return;
             if(OptionsOpen){OptionsBack();e.Handled=true;return;}
             if(DeveloperOpen){if(new[]{"Actor","Health","Laser","Category"}.Any(k=>Field(k).IsDropDownOpen))return;DevToggle();e.Handled=true;}
             else w.Close();
@@ -120,6 +120,7 @@ partial class Launcher {
         Select(profile);
         SetupWorkshop();
         DeveloperSetup();
+        SetupLab();
         OptionsSetup();
         saver.Tick+=(s,e)=>{saver.Stop();Save();};
         watch.Tick+=(s,e)=>Refresh();
@@ -255,14 +256,19 @@ partial class Launcher {
         bool deps=File.Exists(runner);
         bool ready=deps&&File.Exists(Path.Combine(Mod.Game,"WALL-E.exe"))&&File.Exists(Path.Combine(work,"WalleSoft.dll"))&&File.Exists(Path.Combine(work,"surfaces.bin"));
         bool pending=Pending();
-        C<Button>("Play").IsEnabled=!waiting&&!game&&ready&&!pending;
-        C<Button>("TextureInstall").IsEnabled=!waiting&&!game&&!pending&&ready;
+        bool busy=labProcess!=null;
+        C<Button>("LabRun").Content=busy?"Остановить":"Тест Vulkan";
+        C<Button>("LabRun").IsEnabled=busy||(!waiting&&!game&&!pending&&File.Exists(Path.Combine(work,"VulkanLab.exe")));
+        C<ComboBox>("LabSize").IsEnabled=!busy&&!waiting;
+        C<Button>("DevSwitch").IsEnabled=!busy;
+        C<Button>("Play").IsEnabled=!busy&&!waiting&&!game&&ready&&!pending;
+        C<Button>("TextureInstall").IsEnabled=!busy&&!waiting&&!game&&!pending&&ready;
         C<ComboBox>("FrameLimit").IsEnabled=!waiting&&!game&&!pending;
         C<Button>("Backend").IsEnabled=!waiting&&!game&&!pending;
-        C<Button>("GameSwitch").IsEnabled=!waiting&&!game&&!pending&&!SetupActive();
+        C<Button>("GameSwitch").IsEnabled=!busy&&!waiting&&!game&&!pending&&!SetupActive();
         C<Button>("DevStart").IsEnabled=current!=null&&C<Button>("Play").IsEnabled;
         C<TextBlock>("DevStartTitle").Text=game?"В ИГРЕ":waiting?"ПОДОЖДИТЕ…":"ЗАПУСТИТЬ УРОВЕНЬ";
-        C<Button>("Recover").IsEnabled=!waiting&&!game&&deps;
+        C<Button>("Recover").IsEnabled=!busy&&!waiting&&!game&&deps;
         C<Grid>("Controls").IsEnabled=!waiting;
         C<TextBlock>("PlayTitle").Text=game?"В ИГРЕ":waiting?(recovering?"ВОЗВРАТ…":"ЗАПУСК…"):"ИГРАТЬ";
         if(waiting){
@@ -276,7 +282,7 @@ partial class Launcher {
         }
     }
     void Run(bool restore,string route=null){
-        if(waiting||GameRunning())return;
+        if(labProcess!=null||waiting||GameRunning())return;
         if(!restore&&!Save())return;
         warning=false;seenGame=false;recovering=restore;waiting=true;Refresh();
         try{

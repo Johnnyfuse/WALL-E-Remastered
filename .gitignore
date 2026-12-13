@@ -46,3 +46,11 @@
 !/preview/
 !/preview/WALL-E-Vulkan-Preview-Setup.exe
 !/preview/SHA256.txt
+!/vulkan/
+!/vulkan/Cargo.toml
+!/vulkan/Cargo.lock
+!/vulkan/NOTICES.txt
+!/vulkan/src/
+!/vulkan/src/*.rs
+!/vulkan/src/yard.wgsl
+!/vulkan/src/report.html

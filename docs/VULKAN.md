@@ -1,4 +1,41 @@
-# 0.24.1 · Vulkan Preview
+# 0.25.0 · Vulkan Preview
+
+## Нагрузочные сцены 0.25.0
+
+Закройте игру и откройте **Разработчик → Тест Vulkan**. Выберите от 720p до 2160p. Лаунчер откроет локальный отчёт с графиками, снимками и ссылкой на CSV. Папки тестов лежат рядом с настройками, для Steam это `%LOCALAPPDATA%\WALL-E Remastered\VulkanLab`. Для запуска готовой сборки Cargo не нужен.
+
+Отдельный процесс на Rust использует Vulkan через wgpu. Он строит объекты процедурно, отбрасывает невидимые группы отдельно для камеры и источника света, рисует тени, движущиеся огни и искры. Он не читает игровые архивы. Для сравнения из исходников выполните команды ниже в корне репозитория. Для каждого прогона нужна новая папка. Параметр `--reference` отключает отсечение.
+
+```powershell
+cargo test --locked --release --manifest-path vulkan/Cargo.toml
+cargo run --locked --release --manifest-path vulkan/Cargo.toml -- --height 1440 --out run01 --reference
+cargo run --locked --release --manifest-path vulkan/Cargo.toml -- --height 1440 --out run02
+```
+
+На RTX 4070 SUPER после 24 кадров прогрева измеряли по 240 кадров сцены. Время включает ожидание GPU на каждом кадре без вывода на экран. Столбец `gpu_ms` в CSV доступен при поддержке меток времени. В таблице среднее время кадра в миллисекундах до и после отсечения. Восемь пар итоговых PNG совпали побайтно.
+
+| Сцена | Нагрузка | 2560 × 1440 | 3840 × 2160 |
+| --- | --- | ---: | ---: |
+| Грузовой терминал | 111 656 объектов | 3,30 → 1,83 | 3,86 → 2,78 |
+| Ночная смена | 96 огней | 5,06 → 5,11 | 10,80 → 10,86 |
+| Литейный цех | 65 536 искр | 1,75 → 1,71 | 3,84 → 3,23 |
+| Пиковая нагрузка | 450 805 объектов, 96 огней и 131 072 искры | 19,57 → 13,55 | 36,59 → 27,21 |
+
+В сцене с огнями выигрыша от отсечения не видно. Результаты относятся к одной видеокарте и одному парному прогону. Игра по-прежнему использует Direct3D 9 или DXVK.
+
+Для проверки самой игры запустите главу из панели разработчика. Через 6 секунд мод начнёт измерять интервалы между успешными вызовами Present. Строки `DevStats` в `Remastered/render.log` охватывают примерно 5 секунд или 4096 кадров. P99 показывает время, в которое укладываются 99% кадров. Счётчик `over_33ms` учитывает интервалы свыше 1000/30 мс. В замер попадают заставки, меню и перезапуски. Сравнивайте одинаковые участки с одинаковыми настройками.
+
+### Steam · короткие замеры 0.25.0
+
+Для контрольного запуска добавили запись каждого интервала Present в отдельной тестовой сборке. Профиль с полным набором эффектов, DXVK, RTX 4070 SUPER, 2560 × 1440, MSAA ×8, масштаб текстур ×4, лимит 120 FPS. Отсчёт ведётся от первого успешного Present, включая начало главы до прогрева DevStats.
+
+| Эпизод | Окно, с | Кадров | FPS | P99, мс | Максимум, мс | Свыше 33,3 мс |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Песчаная буря, старт | 4–7,5 | 332 | 95,1 | 21,81 | 37,71 | 1 |
+| Час пик, движение у терминала | 30–36 | 537 | 89,6 | 13,00 | 13,26 | 0 |
+| Скоростной полёт, взгляд вверх у старта | 9–15 | 696 | 116,2 | 9,59 | 67,82 | 2 |
+
+Это выборка из трёх коротких эпизодов. Для вывода о частоте рывков на полном маршруте нужны более длительные прогоны. Запись данных и захват окна также могут влиять на время кадра.
 
 ## Что изменилось в 0.24.1
 
@@ -19,7 +56,7 @@
 
 Ветка использует существующий графический модуль Direct3D 9. Команды игры и эффекты мода передаются в системный Direct3D 9 или в [DXVK 3.2.1](https://github.com/doitsujin/dxvk/releases/tag/v3.2.1). Логика игры и игровые архивы остаются прежними.
 
-Для сборки нужны Windows x64, Visual Studio Build Tools с MSVC для x86 и x64, Windows SDK, .NET Framework с WPF и системный tar.exe. Выполните в PowerShell из корня репозитория следующие команды.
+Для сборки нужны Windows x64, Rust stable x64 MSVC с Cargo, Visual Studio Build Tools с MSVC для x86 и x64, Windows SDK, .NET Framework с WPF и системный tar.exe. Выполните в PowerShell из корня репозитория следующие команды.
 
 ```powershell
 git switch experimental/vulkan
@@ -52,6 +89,14 @@ git switch experimental/vulkan
 
 При старте максимальный интервал между кадрами достигал 1,80–2,43 с в Vulkan и 0,65–0,66 с в DirectX 9. Это отдельные паузы, по ним нельзя оценить полное время загрузки. На стартовой подсказке CO_PLAHI частота в Vulkan превышала 400 FPS. Оба эффекта исключены из игровых замеров и требуют отдельной проверки.
 
+## Stress tests in 0.25.0
+
+Close the game, open the developer panel, select 720p to 2160p and click **Тест Vulkan**. The standalone Rust executable uses wgpu with the Vulkan backend and generates its own geometry. Each run saves a local HTML report, PNG files and a CSV under the VulkanLab folder next to settings.ini. No Rust install is required to run the packaged test. The commands above build and run both modes from source. Use a fresh output directory each time.
+
+The table above shows mean frame time in milliseconds with all objects and with visibility culling, in that order. The camera and sun use separate visibility tests. On one RTX 4070 SUPER, each test discarded 24 warmup frames and timed 240 offscreen frames including a GPU wait per frame. GPU timestamps are optional. All eight final PNG pairs matched byte for byte. The 96-light test showed no speedup. In the combined 4K test, P99 fell from 40.87 to 29.18 ms. These results measure the standalone renderer only.
+
+The game still runs through Direct3D 9 or DXVK. Start a chapter from the developer panel to record intervals between successful Present calls in `Remastered/render.log`. After six seconds, each `DevStats` line covers about five seconds or 4096 frames. Look for average FPS, 99th percentile frame time and frames above 1000/30 ms. Menus and restarts count, so compare matching gameplay segments.
+
 ## Changes in 0.24.1
 
 The new launcher control applies to both graphics backends. Choose 30, 60, 75, 90, 120, 144, 165 or 240 FPS, or select “Без лимита” to remove the cap. The default is 120 FPS. The setting persists across presets and takes effect at the next launch.
@@ -62,7 +107,7 @@ On one RTX 4070 SUPER at 2560 × 1440, MSAA ×8, full preset and runtime ×4 tex
 
 ## Build and test
 
-Use Windows x64, Visual Studio C++ Build Tools for x86 and x64, the Windows SDK, .NET Framework with WPF and the Windows tar utility. Run the PowerShell commands above at the project root. The preview installer is `build\WALL-E-Vulkan-Preview-Setup.exe`. The stable downloads in the README do not include the switch.
+Use Windows x64, stable Rust x64 MSVC with Cargo, Visual Studio C++ Build Tools for x86 and x64, the Windows SDK, .NET Framework with WPF and the Windows tar utility. Run the PowerShell commands above at the project root. The preview installer is `build\WALL-E-Vulkan-Preview-Setup.exe`. The stable downloads in the README do not include the switch.
 
 The build script fetches the official DXVK archive and verifies both the archive and the x32 D3D9 library against pinned SHA-256 hashes. The launcher includes the compressed runtime. A separate x86 process tests device creation and presentation before the game starts. Failure or a 20-second timeout selects system D3D9 for that session. Check the latest `Backend=` and `Device created` entries in `Remastered\render.log`. Select DirectX 9 manually if a later game-specific failure occurs.
 

@@ -50,11 +50,13 @@ struct Preferences {
 };
 static Preferences prefs;
 #include "framelimit.hpp"
+#include "framestats.hpp"
 #include "pass.hpp"
 #include "decal.hpp"
 struct GraphicsDevice final:IDirect3DDevice9 {
     Device* dev; ShadowPass fx; Badges badges; LONG refs=1;
     FrameLimit limiter;
+    FrameStats stats;
     explicit GraphicsDevice(Device* d):dev(d),fx(d),limiter(prefs.frameLimit){}
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,void** out) override {
         if(!out) return E_POINTER;

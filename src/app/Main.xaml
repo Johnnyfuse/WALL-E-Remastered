@@ -117,7 +117,7 @@
      <Path Fill="#FFB936" Data="M0,17 L7,0 H13 L6,17 Z M10,17 L17,0 H23 L16,17 Z M20,17 L27,0 H33 L26,17 Z"/>
      <TextBlock Text="WALL-E" Margin="13,0,7,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
      <TextBlock Text="REMASTERED" FontSize="13" FontWeight="SemiBold" Foreground="#A7BAC4" VerticalAlignment="Center"/>
-     <TextBlock Text="  /  0.24.1 TEST" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
+     <TextBlock Text="  /  0.25.0 TEST" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,6,4">
      <ComboBox Name="FrameLimit" Width="135" Height="36" Margin="0,1,10,1" FontSize="14" AutomationProperties.Name="Ограничение FPS" ToolTip="Максимальная частота кадров в игре и меню. Действует в DirectX 9 и Vulkan со следующего запуска."/>
@@ -330,7 +330,11 @@
      <ComboBox Grid.Row="5" Name="DevHealth" Margin="191,0,0,0" AutomationProperties.Name="Начальное здоровье"/>
      <TextBlock Grid.Row="6" Text="Лазер и заряд" FontSize="16" VerticalAlignment="Center"/>
      <ComboBox Grid.Row="6" Name="DevLaser" Margin="191,0,0,0" AutomationProperties.Name="Способность и заряд"/>
-     <CheckBox Grid.Row="7" Name="DevSkip" Content="Пропускать видеоролики" ToolTip="Отключает видео на время запуска. Сюжетные сцены на движке остаются."/>
+     <StackPanel Grid.Row="7" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+      <ComboBox Name="LabSize" Width="102" Height="36" FontSize="14" AutomationProperties.Name="Разрешение теста Vulkan"/>
+      <Button Name="LabRun" Content="Тест Vulkan" Width="148" Height="36" Margin="8,0,0,0" Foreground="#8FE4F3" ToolTip="Четыре отдельные сцены на Rust. Тест работает без запуска игры и откроет локальный отчёт."/>
+     </StackPanel>
+     <CheckBox Grid.Row="7" Name="DevSkip" Width="232" HorizontalAlignment="Left" Content="Пропускать видео" ToolTip="Отключает видео на время запуска. Сюжетные сцены на движке остаются."/>
      <Border Grid.Row="8" Background="#1E2D34" CornerRadius="5" Margin="0,5,0,13" Padding="15,6">
       <TextBlock Name="DevNote" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" Foreground="#B9D5E0"/>
      </Border>

@@ -13,6 +13,7 @@ partial class Launcher {
     bool DeveloperOpen {get{return C<Grid>("DevPanel").Visibility==Visibility.Visible;}}
     ComboBox Field(string key){return C<ComboBox>("Dev"+key);}
     void DevToggle(){
+        if(labProcess!=null)return;
         bool open=!DeveloperOpen;
         C<Grid>("HomePanel").Visibility=open?Visibility.Collapsed:Visibility.Visible;
         C<Grid>("DevPanel").Visibility=open?Visibility.Visible:Visibility.Collapsed;

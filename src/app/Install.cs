@@ -8,7 +8,7 @@ using Microsoft.Win32;
 using System.Runtime.InteropServices;
 partial class Mod {
     internal const string Marker="Steam-331750.014";
-    internal static readonly string[] Known={BindingFile,LauncherName,"WalleSoft.dll","surfaces.bin","Textures4.bin","README.md",Marker,"render.log"};
+    internal static readonly string[] Known={BindingFile,LauncherName,"VulkanLab.exe","VulkanLab-Notices.txt","WalleSoft.dll","surfaces.bin","Textures4.bin","README.md",Marker,"render.log"};
     static string Value(string file,string key){
         if(!File.Exists(file))return null;
         var m=Regex.Match(File.ReadAllText(file),"\""+key+"\"\\s*\"([^\"]+)\"",RegexOptions.IgnoreCase);
@@ -53,7 +53,7 @@ partial class Mod {
         string id=Join(target,Marker);
         if(!File.Exists(id))return false;
         string version=File.ReadAllText(id).Trim();
-        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.[012]|24\.[01])\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
+        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.[012]|24\.[01]|25\.0)\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
     }
     // Only the three unused font slots changed. The header and all
     // drawable texture offsets are identical to the 0.23.0 pack.
@@ -87,7 +87,7 @@ partial class Mod {
     }
     internal static void Check(string game,bool remove){
         string target=Join(game,Folder);
-        Need(!Running("WALL-E-Launcher"),"Закройте лаунчер и дождитесь завершения восстановления.");
+        Need(!Running("WALL-E-Launcher")&&!Running("VulkanLab"),"Закройте тест Vulkan, лаунчер и дождитесь завершения восстановления.");
         Plain(game);Plain(target);
         if(Directory.Exists(target))CheckContents(target);
         else Need(!remove,"Мод в этой папке не найден.");
@@ -115,14 +115,19 @@ partial class Mod {
                     Directory.CreateDirectory(temp);staged=true;
                     Put(Join(temp,BindingFile),Encoding.ASCII.GetBytes(ed.Token));
                     Extract("launcher",Join(temp,LauncherName));Extract("renderer",Join(temp,"WalleSoft.dll"));
+                    using(var payload=Resource("lab"))
+                    using(var gz=new System.IO.Compression.GZipStream(payload,System.IO.Compression.CompressionMode.Decompress))
+                    using(var lab=new FileStream(Join(temp,"VulkanLab.exe"),FileMode.CreateNew,FileAccess.Write))gz.CopyTo(lab);
+                    Verify(Join(temp,"VulkanLab.exe"),LabHash);
+                    Extract("notices",Join(temp,"VulkanLab-Notices.txt"));
                     Extract("readme",Join(temp,"README.md"));Verify(Join(temp,"WalleSoft.dll"),RendererHash);
-                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.24.1"));
+                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.25.0"));
                     Bake(game,temp,report);
                     Validate(game,true);
                     Need(Inspect(game).Token==expected,"Во время установки изменился WALL-E.exe.");
                 }
                 report(96,remove?"Удаляем компоненты мода":"Устанавливаем лаунчер и графический модуль");
-                Need(!Running("WALL-E-Launcher")&&!Running("WALL-E"),"Игра или лаунчер открылись во время установки. Закройте их и повторите попытку.");
+                Need(!Running("WALL-E-Launcher")&&!Running("VulkanLab")&&!Running("WALL-E"),"Игра или лаунчер открылись во время установки. Закройте их и повторите попытку.");
                 if(Directory.Exists(target)){CheckContents(target);Directory.Move(target,previous);backed=true;}
                 bool movedPack=false;
                 try{
