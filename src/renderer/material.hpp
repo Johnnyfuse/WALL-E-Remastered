@@ -1,3 +1,4 @@
+#include "mipmaps.hpp"
 #include "material.inc"
 #include "pom.inc"
 #include <algorithm>

@@ -69,6 +69,8 @@ partial class Mod {
         }
     }
 
+    internal static readonly int[] FrameRates={30,60,75,90,120,144,165,240,0};
+    internal const int DefaultFrameRate=120;
     static void Snapshot(string file,bool passed){
         var settings=new Dictionary<string,string>();
         string section="";
@@ -85,6 +87,10 @@ partial class Mod {
         };
         section="Graphics";buffer.AppendLine("[Graphics]");
         foreach(string s in new[]{"Shadows","Relief","Lamps","Volume","SSR"})entry(s,0,150);
+        string limit;int fps;
+        if(!settings.TryGetValue("LauncherFrameLimit",out limit)||!int.TryParse(limit,out fps)||!FrameRates.Contains(fps))
+            fps=DefaultFrameRate;
+        buffer.AppendLine("FrameLimit="+fps);
         string backend;
         bool vk=settings.TryGetValue("LauncherVulkan",out backend)&&backend=="1";
         buffer.AppendLine("VulkanRequested="+(vk?1:0));

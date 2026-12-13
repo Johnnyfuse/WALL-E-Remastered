@@ -60,14 +60,16 @@
         }
         using Mips=HRESULT(WINAPI *)(IDirect3DBaseTexture9*,const PALETTEENTRY*,UINT,DWORD);
         auto mips=(Mips)GetProcAddress(GetModuleHandleW(L"d3dx9_32.dll"),"D3DXFilterTexture");
-        auto upload=[&](IDirect3DTexture9*& map,const DWORD* pixels){
-            if(!mips||FAILED(d->CreateTexture(s.dim,s.dim,0,0,D3DFMT_A8R8G8B8,D3DPOOL_MANAGED,&map,nullptr)))return false;
+        auto upload=[&](IDirect3DTexture9*& map,DWORD* pixels){
+            if(FAILED(d->CreateTexture(s.dim,s.dim,0,0,D3DFMT_A8R8G8B8,D3DPOOL_MANAGED,&map,nullptr)))return false;
             D3DLOCKED_RECT lock={};
             if(FAILED(map->LockRect(0,&lock,nullptr,0))){drop(map);return false;}
             for(UINT y=0;y<s.dim;y++)memcpy((BYTE*)lock.pBits+y*lock.Pitch,pixels+y*s.dim,s.dim*4);
-            map->UnlockRect(0);
-            if(FAILED(mips(map,nullptr,0,5))){drop(map);return false;}
-            return true;
+            if(FAILED(map->UnlockRect(0))){drop(map);return false;}
+            if(uploadMaterialMips(map,pixels,s.dim))return true;
+            // Level zero remains intact if the driver rejects a lower level.
+            if(mips&&SUCCEEDED(mips(map,nullptr,0,5)))return true;
+            drop(map);return false;
         };
         if(!upload(dst.tex,rgba.data()))return false;
         if(usePBR&&!upload(dst.orm,rgba.data()+plane/4))report("PBR upload failure %08x; original relief retained",s.id);

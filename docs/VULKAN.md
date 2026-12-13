@@ -1,4 +1,19 @@
-# 0.24.0 · Vulkan Preview
+# 0.24.1 · Vulkan Preview
+
+## Что изменилось в 0.24.1
+
+В верхней панели лаунчера рядом с выбором рендерера доступно ограничение в 30, 60, 75, 90, 120, 144, 165 или 240 FPS и режим «Без лимита». По умолчанию действует 120 FPS. Выбор сохраняется отдельно от профиля графики и применяется при следующем запуске. Лимит задаёт верхнюю границу. Встроенная синхронизация игры или нехватка производительности могут снизить частоту кадров.
+
+При загрузке мод строит уменьшенные копии карт рельефа и материалов в памяти CPU до передачи уровней текстуры драйверу. Тест на 9 размерах от 4 × 4 до 1024 × 1024 подтвердил побайтное совпадение всех 63 уровней с D3DX_FILTER_BOX, включая альфа-канал.
+
+На RTX 4070 SUPER в Steam при 2560 × 1440, MSAA ×8, полном профиле и генерации текстур ×4 получили следующие интервалы между успешными вызовами Present.
+
+| Сцена в Vulkan | Самая длинная пауза при старте 0.24.0 без лимита | 0.24.1 без лимита | 0.24.1 с лимитом 120 FPS |
+| --- | ---: | ---: | ---: |
+| Жизнь на «Аксиоме» | 2,36 с | 0,93 с | 0,87 с |
+| Скрытое сокровище | 1,80 с | Без замера | 0,84 с |
+
+В таблице приведены отдельные паузы при запуске главы. Полное время загрузки зависит и от скорости показа вступительных кадров. На «Аксиоме» с лимитом 120 FPS игра подавала в среднем 109 FPS на отрезке 10–13 с. На экране подсказки на Земле частота держалась около 119 FPS вместо всплесков выше 400 FPS. На другом оборудовании результаты могут отличаться.
 
 ## Сборка и проверка
 
@@ -21,7 +36,7 @@ git switch experimental/vulkan
 
 Тест создаёт отдельный 32-разрядный процесс в новой папке внутри `build`. Имя тестового файла WALL-E.exe требуется для выбора ветви рендерера, используемой игрой. Этот файл должен оставаться в папке теста. Тест проверяет цвет пикселей до и после смены разрешения, оба режима, отсутствие и повреждение DXVK. Для успешной проверки Vulkan нужен совместимый 32-разрядный драйвер. На RTX 4070 SUPER эти проверки прошли. Сравнение в самой игре приведено ниже.
 
-## Проверка Steam · 13 декабря 2026
+## Архив замеров 0.24.0 · Steam · 13 декабря 2026
 
 На RTX 4070 SUPER в двух коротких сценах Vulkan через DXVK давал больше кадров в секунду. Положение камеры, частицы и фаза анимации между запусками немного менялись. На других картах, при движении и в длительной игре результат может отличаться.
 
@@ -37,6 +52,14 @@ git switch experimental/vulkan
 
 При старте максимальный интервал между кадрами достигал 1,80–2,43 с в Vulkan и 0,65–0,66 с в DirectX 9. Это отдельные паузы, по ним нельзя оценить полное время загрузки. На стартовой подсказке CO_PLAHI частота в Vulkan превышала 400 FPS. Оба эффекта исключены из игровых замеров и требуют отдельной проверки.
 
+## Changes in 0.24.1
+
+The new launcher control applies to both graphics backends. Choose 30, 60, 75, 90, 120, 144, 165 or 240 FPS, or select “Без лимита” to remove the cap. The default is 120 FPS. The setting persists across presets and takes effect at the next launch.
+
+The renderer downsamples material maps from the CPU copy and uploads each mip level once. The test in `tests/MaterialMips.cpp` verified byte-for-byte agreement with D3DX_FILTER_BOX across 63 levels, including alpha. Compile it from the repository root in an x86 Visual Studio Native Tools prompt using the command at the top of the file.
+
+On one RTX 4070 SUPER at 2560 × 1440, MSAA ×8, full preset and runtime ×4 textures, the longest gap between successful Present calls during startup on TU_AXIOM fell from 2.36 s to 0.93 s uncapped. With a 120 FPS cap it measured 0.87 s on TU_AXIOM and 0.84 s on CO_PLAHI. These are individual gaps during startup. Total loading time also depends on how quickly the game advances its opening frames. The CO_PLAHI prompt ran at about 119 FPS with the cap enabled.
+
 ## Build and test
 
 Use Windows x64, Visual Studio C++ Build Tools for x86 and x64, the Windows SDK, .NET Framework with WPF and the Windows tar utility. Run the PowerShell commands above at the project root. The preview installer is `build\WALL-E-Vulkan-Preview-Setup.exe`. The stable downloads in the README do not include the switch.
@@ -45,7 +68,7 @@ The build script fetches the official DXVK archive and verifies both the archive
 
 The smoke test uses a hidden window in a unique build subdirectory. Keep the synthetic WALL-E.exe there. It exercises both backends, pixel readback across a resolution change and fallback with a missing or corrupt library. The Vulkan test requires a compatible 32-bit driver. These tests passed on an RTX 4070 SUPER. The separate in-game results are summarized below.
 
-## Steam gameplay check · 13 December 2026
+## 0.24.0 archive · Steam gameplay check · 13 December 2026
 
 | Scene | DirectX 9 FPS | Vulkan FPS | DX9 P99 ms | Vulkan P99 ms |
 | --- | ---: | ---: | ---: | ---: |

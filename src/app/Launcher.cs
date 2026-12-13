@@ -21,7 +21,7 @@ using System.Windows.Shell;
 [assembly: AssemblyTitle("WALL-E Remastered")]
 [assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.24.0.0")]
+[assembly: AssemblyVersion("0.24.1.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
     static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","TextureScale"};
@@ -57,6 +57,17 @@ partial class Launcher {
     readonly DispatcherTimer watch=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(800) };
     int[] custom=(int[])defaults[2].Clone();
     bool vulkan;
+    int frameLimit=Mod.DefaultFrameRate;
+    void SetupFrameLimit(){
+        var list=C<ComboBox>("FrameLimit");
+        foreach(int rate in Mod.FrameRates)list.Items.Add(rate==0?"Без лимита":rate+" FPS");
+        list.SelectedIndex=Array.IndexOf(Mod.FrameRates,frameLimit);
+        list.SelectionChanged+=(s,e)=>{
+            if(list.SelectedIndex<0)return;
+            frameLimit=Mod.FrameRates[list.SelectedIndex];
+            Changed();
+        };
+    }
     void UpdateBackend(){
         var b=C<Button>("Backend");
         b.Content=vulkan?"Vulkan  ·  тест":"DirectX 9";
@@ -91,7 +102,7 @@ partial class Launcher {
         w.Closing+=(s,e)=>{if(buildingTextures){e.Cancel=true;return;}if(dirty&&!Save()&&MessageBox.Show(w,"Не удалось сохранить параметры. Закрыть без сохранения?",AppName,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)e.Cancel=true;};
         w.Closed+=(s,e)=>{closed=true;saver.Stop();watch.Stop();};
         w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape&&!buildingTextures){
-            if(C<ComboBox>("TextureScale").IsDropDownOpen)return;
+            if(C<ComboBox>("FrameLimit").IsDropDownOpen||C<ComboBox>("TextureScale").IsDropDownOpen)return;
             if(OptionsOpen){OptionsBack();e.Handled=true;return;}
             if(DeveloperOpen){if(new[]{"Actor","Health","Laser","Category"}.Any(k=>Field(k).IsDropDownOpen))return;DevToggle();e.Handled=true;}
             else w.Close();
@@ -103,6 +114,7 @@ partial class Launcher {
             tabs[i].Checked+=(s,e)=>{if(!updating){Select(i);Changed();}};
         }
         bool ok=LoadSettings();
+        SetupFrameLimit();
         UpdateBackend();
         C<Button>("Backend").Click+=(s,e)=>{vulkan=!vulkan;UpdateBackend();Changed();};
         Select(profile);
@@ -182,7 +194,11 @@ partial class Launcher {
                     if(line.StartsWith("Image0=")||line.StartsWith("Image1="))RestorePng(line[5]-'0',line.Substring(7));
                     continue;
                 }
-                var v=line.Split('=');if(v.Length==2)data[section+v[0]]=int.Parse(v[1]);
+                var v=line.Split('=');
+                if(v.Length!=2)continue;
+                int value;
+                if(section=="Launcher"&&v[0]=="FrameLimit"&&!int.TryParse(v[1],out value))continue;
+                data[section+v[0]]=int.Parse(v[1]);
             }
             int p=data["LauncherProfile"];
             if(p<0||p>3)return false;
@@ -196,6 +212,8 @@ partial class Launcher {
                 next[i]=v;
             }
             profile=p;ReadWorkshop(data);custom=next;
+            int fps;
+            if(data.TryGetValue("LauncherFrameLimit",out fps)&&Mod.FrameRates.Contains(fps))frameLimit=fps;
             vulkan=data.ContainsKey("LauncherVulkan")&&data["LauncherVulkan"]==1;
             return true;
         }catch{return false;}
@@ -209,6 +227,7 @@ partial class Launcher {
         var text=new StringBuilder();
         WriteSection(text,"Graphics",Values());WriteSection(text,"Personal",custom);
         text.AppendLine("[Launcher]").AppendLine("Profile="+profile).AppendLine("Vulkan="+(vulkan?1:0));
+        text.AppendLine("FrameLimit="+frameLimit);
         WriteWorkshop(text);
         string temp=settings+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
@@ -238,6 +257,7 @@ partial class Launcher {
         bool pending=Pending();
         C<Button>("Play").IsEnabled=!waiting&&!game&&ready&&!pending;
         C<Button>("TextureInstall").IsEnabled=!waiting&&!game&&!pending&&ready;
+        C<ComboBox>("FrameLimit").IsEnabled=!waiting&&!game&&!pending;
         C<Button>("Backend").IsEnabled=!waiting&&!game&&!pending;
         C<Button>("GameSwitch").IsEnabled=!waiting&&!game&&!pending&&!SetupActive();
         C<Button>("DevStart").IsEnabled=current!=null&&C<Button>("Play").IsEnabled;

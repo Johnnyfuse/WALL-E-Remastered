@@ -16,7 +16,14 @@ try {
     $runtime = Join-Path $session.FullName 'DXVK32.dll'
     foreach ($mode in 'default','missing','corrupt','vulkan','off') {
         $ini = switch ($mode) { 'default' {''} 'off' {'Vulkan=0'} default {'Vulkan=1'} }
-        Set-Content -LiteralPath "$session\session.ini" -Value @('[Graphics]',$ini) -Encoding Ascii
+        $limit = switch ($mode) {
+            'missing' { 'FrameLimit=30' }
+            'corrupt' { 'FrameLimit=144' }
+            'vulkan' { 'FrameLimit=60' }
+            'off' { 'FrameLimit=0' }
+            default { '' }
+        }
+        Set-Content -LiteralPath "$session\session.ini" -Value @('[Graphics]',$ini,$limit) -Encoding Ascii
         if ($mode -eq 'corrupt') {
             $bytes = [IO.File]::ReadAllBytes($dll)
             $bytes[0] = 0
@@ -26,6 +33,9 @@ try {
         Write-Output "Testing $mode"
         & "$test\WALL-E.exe" $mode
         if ($LASTEXITCODE) { throw "$mode failed ($LASTEXITCODE), see $test\Remastered\render.log" }
+        $actual = Select-String -LiteralPath "$test\Remastered\render.log" -Pattern '^FrameLimit=' | Select-Object -Last 1
+        if (!$limit) { $limit='FrameLimit=120' }
+        if (!$actual -or $actual.Line -ne $limit) { throw "Wrong frame limit for $mode" }
         $expected = switch ($mode) {
             'vulkan' { 'Backend=Vulkan DXVK=3.2.1' }
             { $_ -in 'missing','corrupt' } { 'Backend=Direct3D9 fallback=1' }

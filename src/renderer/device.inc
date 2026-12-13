@@ -11,8 +11,13 @@ BOOL STDMETHODCALLTYPE ShowCursor(BOOL bShow) override { return dev->ShowCursor(
 HRESULT STDMETHODCALLTYPE CreateAdditionalSwapChain(D3DPRESENT_PARAMETERS* pPresentationParameters,IDirect3DSwapChain9** pSwapChain) override { return dev->CreateAdditionalSwapChain(pPresentationParameters,pSwapChain); }
 HRESULT STDMETHODCALLTYPE GetSwapChain(UINT iSwapChain,IDirect3DSwapChain9** pSwapChain) override { return dev->GetSwapChain(iSwapChain,pSwapChain); }
 UINT STDMETHODCALLTYPE GetNumberOfSwapChains() override { return dev->GetNumberOfSwapChains(); }
-HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters) override { fx.reset(); return dev->Reset(pPresentationParameters); }
-HRESULT STDMETHODCALLTYPE Present(CONST RECT* pSourceRect,CONST RECT* pDestRect,HWND hDestWindowOverride,CONST RGNDATA* pDirtyRegion) override { fx.present(); return dev->Present(pSourceRect,pDestRect,hDestWindowOverride,pDirtyRegion); }
+HRESULT STDMETHODCALLTYPE Reset(D3DPRESENT_PARAMETERS* pPresentationParameters) override { limiter.reset(); fx.reset(); return dev->Reset(pPresentationParameters); }
+HRESULT STDMETHODCALLTYPE Present(CONST RECT* pSourceRect,CONST RECT* pDestRect,HWND hDestWindowOverride,CONST RGNDATA* pDirtyRegion) override { fx.present();
+    limiter.pace();
+    HRESULT status=dev->Present(pSourceRect,pDestRect,hDestWindowOverride,pDirtyRegion);
+    if(FAILED(status))limiter.reset();
+    return status;
+}
 HRESULT STDMETHODCALLTYPE GetBackBuffer(UINT iSwapChain,UINT iBackBuffer,D3DBACKBUFFER_TYPE Type,IDirect3DSurface9** ppBackBuffer) override { return dev->GetBackBuffer(iSwapChain,iBackBuffer,Type,ppBackBuffer); }
 HRESULT STDMETHODCALLTYPE GetRasterStatus(UINT iSwapChain,D3DRASTER_STATUS* pRasterStatus) override { return dev->GetRasterStatus(iSwapChain,pRasterStatus); }
 HRESULT STDMETHODCALLTYPE SetDialogBoxMode(BOOL bEnableDialogs) override { return dev->SetDialogBoxMode(bEnableDialogs); }

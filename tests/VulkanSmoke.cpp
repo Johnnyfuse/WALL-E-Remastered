@@ -52,6 +52,20 @@ int main(int argc,char** argv){
         CHECK(cpu->UnlockRect());cpu->Release();rt->Release();
         CHECK(d->Present(nullptr,nullptr,nullptr,nullptr));
     }
+    // Pace a hidden window with a fast workload. Do not require a particular
+    // GPU speed, but reject a missing limiter when 30 or 60 FPS was requested.
+    UINT cap=GetPrivateProfileIntW(L"Graphics",L"FrameLimit",120,L".\\Remastered\\Session\\session.ini");
+    LARGE_INTEGER begin={},end={},frequency={};
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&begin);
+    for(int i=0;i<24;i++){
+        CHECK(d->Clear(0,nullptr,D3DCLEAR_TARGET,0xff183042,1.f,0));
+        CHECK(d->Present(nullptr,nullptr,nullptr,nullptr));
+    }
+    QueryPerformanceCounter(&end);
+    double elapsed=double(end.QuadPart-begin.QuadPart)/frequency.QuadPart;
+    printf("limit=%u measured=%.2f FPS\n",cap,24.0/elapsed);
+    if(cap&&elapsed<22.0/cap)return 8;
     d->Release();api->Release();DestroyWindow(window);
     return 0;
 }

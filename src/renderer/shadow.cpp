@@ -16,9 +16,13 @@ using Device=IDirect3DDevice9;
 // Immutable per-session snapshot created by the launch worker under its lock.
 struct Preferences {
     float pbr=1,shadows=1,relief=1,lamps=1,volume=1,ssr=1;
+    UINT frameLimit=120;
     UINT textureScale=2,shadowTier=1,materialTier=1,aoTier=1;
     bool hd=true,temporal=true,bounce=true,ao=true;
     void read(){
+        frameLimit=GetPrivateProfileIntW(L"Graphics",L"FrameLimit",120,PREF_PATH);
+        if(frameLimit&&(frameLimit<30||frameLimit>240))frameLimit=120;
+        report("FrameLimit=%u",frameLimit);
         auto pct=[](const wchar_t* key){
             UINT v=GetPrivateProfileIntW(L"Graphics",key,100,PREF_PATH);
             return v<=150?float(v)/100.f:1.f;
@@ -45,11 +49,13 @@ struct Preferences {
     }
 };
 static Preferences prefs;
+#include "framelimit.hpp"
 #include "pass.hpp"
 #include "decal.hpp"
 struct GraphicsDevice final:IDirect3DDevice9 {
     Device* dev; ShadowPass fx; Badges badges; LONG refs=1;
-    explicit GraphicsDevice(Device* d):dev(d),fx(d){}
+    FrameLimit limiter;
+    explicit GraphicsDevice(Device* d):dev(d),fx(d),limiter(prefs.frameLimit){}
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,void** out) override {
         if(!out) return E_POINTER;
         if(id==__uuidof(IUnknown)||id==__uuidof(IDirect3DDevice9)){AddRef();*out=this;return S_OK;}
