@@ -21,13 +21,13 @@ using System.Windows.Shell;
 [assembly: AssemblyTitle("WALL-E Remastered")]
 [assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.19.1.0")]
+[assembly: AssemblyVersion("0.20.0.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
     static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","HD"};
     static readonly string[] captions={"Плотность теней","Рельеф текстур","Яркость ламп","Объёмный свет","Отражения (SSR)","Материалы (PBR)"};
     static readonly string[] tips={
-      "Меняет плотность динамических теней. Запечённые в текстурах тени сохраняются.",
+      "Плотность динамических теней. В режимах «Полный» и «Свой» доступны карты двух ламп.",
       "Меняет глубину мелких деталей. Нулевое значение отключает рельеф.",
       "Управляет местными источниками света и их вкладом в дымку.",
       "Рассеяние света в воздухе от солнца и ламп. В положении 0 % расчёт отключён.",
@@ -40,8 +40,8 @@ partial class Launcher {
     };
     static readonly string[] profileTips={
       "Уменьшает нагрузку. Отключает SSR, объёмный и глобальный свет.",
-      "Умеренные эффекты со стабильными отражениями, без непрямого света.",
-      "Включены все эффекты. Изменения применяются при запуске игры.",
+      "Мягкие полутени, карта теней одной лампы и стабильные отражения без SSGI.",
+      "Тени 2048 × 2048 и карты теней двух ламп при поддержке видеокартой.",
       "Свой профиль сохраняется отдельно. 100 % соответствует полному профилю."
     };
     static readonly int[][] defaults={

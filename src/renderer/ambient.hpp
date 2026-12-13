@@ -45,7 +45,7 @@ struct DepthPass {
     void cleared(DWORD n,const D3DRECT*,float value){
         if(off||n||value<0.999f)return;
         IDirect3DSurface9* cur=nullptr;
-        if(SUCCEEDED(d->GetDepthStencilSurface(&cur)) && cur && cur==mainZ){num=0;fresh=true;maps.started=false;maps.f=ShadowAtlas::Frame{};maps.selected=-1;}
+        if(SUCCEEDED(d->GetDepthStencilSurface(&cur)) && cur && cur==mainZ){num=0;fresh=true;maps.started=false;maps.f=ShadowAtlas::Frame{};}
         drop(cur);
     }
     template<class Draw,class Base> void record(Draw fn,bool tile,Base base,bool mesh){
@@ -78,7 +78,7 @@ struct DepthPass {
         if(ok && fresh)ok=SUCCEEDED(d->Clear(0,nullptr,D3DCLEAR_ZBUFFER|D3DCLEAR_TARGET,0,1,0));
         if(tile)d->SetRenderState(D3DRS_ALPHATESTENABLE,FALSE);
         if(ok)ok=SUCCEEDED(fn());
-        if(ok && mesh && mask && !rs(D3DRS_ALPHABLENDENABLE))
+        if(ok && (prefs.shadows>0||prefs.volume>0) && mesh && mask && !rs(D3DRS_ALPHABLENDENABLE))
             maps.cast(d,base,sink,z,vp,worldLight,lastLight,lights,valid&&sawVolume&&!alternative);
         if(tile)d->SetRenderState(D3DRS_ALPHATESTENABLE,TRUE);
         d->SetDepthStencilSurface(nullptr);d->SetRenderTarget(0,target);d->SetDepthStencilSurface(mainZ);
@@ -140,7 +140,7 @@ struct DepthPass {
             }
             report("Local light ready, %u sources",count);
         }
-        maps.select(d,lights,count,test);
+        maps.select(d,lights,count,test,frames);
         airCount=count;
         float grid[]={params[8],params[9],params[10],float(count)};
         if(FAILED(d->SetPixelShaderConstantF(2,grid,1))||FAILED(d->SetPixelShaderConstantF(4,data,count*2))||

@@ -11,7 +11,7 @@ using System.Windows.Threading;
 using System.Security.Principal;
 [assembly: AssemblyTitle("WALL-E Remastered • Установка")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.19.1.0")]
+[assembly: AssemblyVersion("0.20.0.0")]
 class Setup {
     Window w;
     bool busy,done;

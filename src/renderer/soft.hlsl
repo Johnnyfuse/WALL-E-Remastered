@@ -93,28 +93,66 @@ float4 focusLamp : register(c31);
 float3 toWorld(float3 v){
     return float3(dot(viewX.xyz,v),dot(viewY.xyz,v),dot(viewZaxis.xyz,v));
 }
-float filterMap(float2 st,float testZ,float softness){
+// c30 = sun strength, inverse atlas height, face size in texels, PCSS.
+// Guard every tap at the edge of its own tile. Sun depth is linear;
+// perspective lamp depth must be inverted before averaging blockers.
+float2 atlasStep(){return mapFlags.y*float2(.5,1);}
+float2 cubeUV(float axis,float side,float2 xy,float major,float slot,out float4 bounds){
+    float2 base=float2(.5,0)+float2(axis,2*slot+(side<0?1:0))*mapFlags.z*atlasStep();
+    bounds=float4(base+.5*atlasStep(),base+(mapFlags.z-.5)*atlasStep());
+    float2 face=.5+xy*float2(.5,-.5)/max(.01,major);
+    return clamp(base+(face*mapFlags.z+.5)*atlasStep(),bounds.xy,bounds.zw);
+}
+float filterMap(float2 st,float testZ,float legacy,float4 bounds,float factor,float receiver){
     float blocked=0;
-    [unroll]for(int i=-1;i<=1;i++)[unroll]for(int j=-1;j<=1;j++){
-        float2 uv=st+float2(i,j)*float2(1./2048,1./1024)*softness;
-        float z=tex2Dlod(mapDepth,float4(uv,0,0)).r;
-        blocked+=z<testZ?1:0;
+    [branch]if(mapFlags.w<.5){
+        [loop]for(int i=-1;i<=1;i++)[loop]for(int j=-1;j<=1;j++){
+            float2 uv=clamp(st+float2(i,j)*atlasStep()*legacy,bounds.xy,bounds.zw);
+            blocked+=tex2Dlod(mapDepth,float4(uv,0,0)).r<testZ?1:0;
+        }
+        blocked*=1./9;
+    }else{
+        float sum=0,count=0;
+        float2 probe=atlasStep()*(factor>0?2.5:1.6/(1024*mapFlags.y));
+        [loop]for(int k=0;k<5;k++){
+            float2 offset=k==0?float2(0,0):float2(k==1||k==2?1:-1,k==1||k==3?1:-1);
+            float2 p=clamp(st+probe*offset,bounds.xy,bounds.zw);
+            float z=tex2Dlod(mapDepth,float4(p,0,0)).r;
+            float hit=z<testZ?1:0;
+            sum+=hit*(factor>0?.23*factor/max(.0001,factor-z):z);
+            count+=hit;
+        }
+        float avg=sum/max(1,count);
+        float radius=factor>0 ? .045*mapFlags.z*(receiver-avg)/max(.23,avg)/max(.23,receiver)
+                              : (testZ-avg)*88*.037/(40*mapFlags.y);
+        radius=count>0?clamp(.85+radius,.85,5.5):.85;
+        // Fixed disk in shadow space so stationary objects stay stable.
+        float2 unit=float2(1,0);
+        [loop]for(int tap=0;tap<13;tap++){
+            float2 dir=unit*sqrt((tap+.01)/12.);
+            unit=float2(-.737369*unit.x-.67549*unit.y,.67549*unit.x-.737369*unit.y);
+            float2 p=clamp(st+dir*radius*atlasStep(),bounds.xy,bounds.zw);
+            blocked+=tex2Dlod(mapDepth,float4(p,0,0)).r<testZ?1:0;
+        }
+        blocked*=1./13;
     }
-    return blocked*(1./9);
+    return blocked;
 }
 float sunVisibility(float3 p,float3 n){
     float incidence=saturate(-dot(n,wSun.xyz));
     float4 v=float4(p+n*.047,1);
     float3 q=float3(dot(uSun,v),dot(vSun,v),dot(wSun,v));
     float edge=saturate((19.8-max(abs(q.x),abs(q.y)))*.21);
-    float2 uv=(float2(.5,.5)+q.xy*float2(.025,-.025))*float2(.5,1)+float2(.5/2048,.5/1024);
+    float2 uv=(float2(.5,.5)+q.xy*float2(.025,-.025))*float2(.5,1)+.5*atlasStep();
     float depth=.5+(q.z-.032-.10*(1-incidence))/88;
-    float occlusion=filterMap(uv,depth,1.12);
+    float4 bounds=float4(.5*atlasStep(),float2(.5,1)-.5*atlasStep());
+    uv=clamp(uv,bounds.xy,bounds.zw);
+    float occlusion=filterMap(uv,depth,1.12,bounds,0,0);
     float dz=(depth-tex2Dlod(mapDepth,float4(uv,0,0)).r)*88;
     // Fade large spans in enclosed rooms where the engine already baked the roof.
     return occlusion*edge*saturate(incidence*4)*saturate((36-p.z)/8)*(.25+.75*saturate((14-dz)*.1));
 }
-float bulbVisibility(float3 p,float3 n,float4 src){
+float bulbVisibility(float3 p,float3 n,float4 src,float slot,float historyWeight){
     float3 diff=p-src.xyz;
     float3 r=toWorld(diff+n*.035);
     float3 a=abs(r);
@@ -124,21 +162,20 @@ float bulbVisibility(float3 p,float3 n,float4 src){
     if(a.x>=a.y&&a.x>=a.z){xy=r.zy;axis=0;side=r.x;}
     else if(a.y>=a.z){xy=r.xz;axis=1;side=r.y;}
     else{xy=r.xy;axis=2;side=r.z;}
-    float2 cell=float2(1024+320*axis,side<0?320:0);
-    float2 texel=clamp(160+xy*float2(160,-160)/max(.01,major),2,317);
-    float2 uv=(cell+texel+.5)*float2(1./2048,1./1024);
+    float4 bounds;
+    float2 uv=cubeUV(axis,side,xy,major,slot,bounds);
     float factor=src.w/(src.w-.23);
     float grazing=1-saturate(dot(n,-normalize(diff)));
     float bias=.024+major*(.006+.018*grazing);
     float z=factor*(1-.23/max(.23,major-bias));
-    float shadow=filterMap(uv,z,1);
-    [branch]if(focusLamp.y>0){
+    float shadow=filterMap(uv,z,1,bounds,factor,major);
+    [branch]if(historyWeight>0){
         float old=tex2Dlod(lastDepth,float4(uv,0,0)).r;
         float len=.23*factor/max(.0001,factor-old);
         float3 blocker=src.xyz+(diff+n*.035)*len/max(major,.01);
         float2 ndc=abs(blocker.xy)*2/(projection.xy*max(.1,blocker.z));
         float outside=saturate((max(ndc.x,ndc.y)-.96)*12);
-        if(old<z)shadow=max(shadow,outside*focusLamp.y*.86);
+        if(old<z)shadow=max(shadow,outside*historyWeight*.86);
     }
     return shadow*saturate((major-.26)*4);
 }
@@ -273,8 +310,9 @@ float4 illuminate(float2 uv:TEXCOORD0):COLOR0{
                     float hit=saturate((dz-bias)*36)*saturate((thickness-dz)*12);
                     cover=max(cover,hit*saturate(margin*36)*saturate((1-t)*7));
                 }
-                [branch]if(abs(focusLamp.x-float(i))<.25){
-                    float bulb=bulbVisibility(p,n,src);
+                float slot=abs(focusLamp.z-float(i))<.25?1:0;
+                [branch]if(slot>0||abs(focusLamp.x-float(i))<.25){
+                    float bulb=bulbVisibility(p,n,src,slot,slot>0?focusLamp.w:focusLamp.y);
                     cover=max(cover,bulb);
                 }
                 float shine=pow(saturate(dot(matNormal,normalize(l-normalize(p)))),18);
@@ -641,7 +679,7 @@ float4 ssrAccumulate(float2 uv:TEXCOORD0):COLOR0{
 // The scene depth terminates every ray; all units are game world units.
 float4 beam[10] : register(c38);
 float4 airCtrl : register(c48);
-float blockedAtLight(float3 diff,float radius){
+float blockedAtLight(float3 diff,float radius,float slot){
     float3 r=toWorld(diff);
     float3 a=abs(r);
     float major=max(a.x,max(a.y,a.z));
@@ -649,9 +687,8 @@ float blockedAtLight(float3 diff,float radius){
     if(a.x>=max(a.y,a.z)){xy=r.zy;axis=0;side=r.x;}
     else if(a.y>=a.z){xy=r.xz;axis=1;side=r.y;}
     else{xy=r.xy;axis=2;side=r.z;}
-    float2 cell=float2(1024+320*axis,side<0?320:0);
-    float2 texel=clamp(160+xy*float2(160,-160)/max(.01,major),2,317);
-    float2 uv=(cell+texel+.5)*float2(1./2048,1./1024);
+    float4 bounds;
+    float2 uv=cubeUV(axis,side,xy,major,slot,bounds);
     float z=radius/(radius-.23)*(1-.23/max(.23,major-.06));
     float limit=tex2Dlod(mapDepth,float4(uv,0,0)).r;
     return saturate((z-limit)*180);
@@ -673,7 +710,7 @@ float4 airTrace(float2 uv:TEXCOORD0):COLOR0{
         [loop] for(int i=0;i<32;i++){
             float t=dt*(i+.08+.84*noise);
             float3 q=start+rate*t;
-            float2 st=float2(.25,.5)+q.xy*float2(.0125,-.025)+float2(.5/2048,.5/1024);
+            float2 st=float2(.25,.5)+q.xy*float2(.0125,-.025)+.5*atlasStep();
             float blocker=tex2Dlod(mapDepth,float4(clamp(st,float2(.001,.001),float2(.499,.999)),0,0)).r;
             float lit=saturate((blocker-.5-q.z/88)*600+.65);
             float inside=saturate((19.85-max(abs(q.x),abs(q.y)))*.19);
@@ -713,8 +750,9 @@ float4 airTrace(float2 uv:TEXCOORD0):COLOR0{
                 float dz=check.z-viewZ(st);
                 float margin=saturate((.5-max(abs(st.x-.5),abs(st.y-.5)))*32);
                 float cover=saturate((dz-.06)*6)*margin;
-                [branch]if(airCtrl.w>.5&&abs(focusLamp.x-k)<.25)
-                    cover=max(cover,blockedAtLight(p-src.xyz,src.w)*saturate((src.w-sqrt(d2))*.85));
+                float slot=abs(focusLamp.z-k)<.25?1:0;
+                [branch]if(airCtrl.w>.5&&(slot>0||abs(focusLamp.x-k)<.25))
+                    cover=max(cover,blockedAtLight(p-src.xyz,src.w,slot)*saturate((src.w-sqrt(d2))*.85));
                 scatter+=cone*attenuation*(1-.94*cover)*saturate(t*.4);
             }
             sum+=lampScale.x*c.rgb*(scatter*dt/r)*(c.w==6?.21:strip>0?.61:.30);

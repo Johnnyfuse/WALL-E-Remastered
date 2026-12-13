@@ -1,4 +1,4 @@
-# Сборка WALL-E Remastered 0.19.1
+# Сборка WALL-E Remastered 0.20.0
 
 Для сборки установщика на Windows x64 нужны Visual Studio Build Tools с компиляторами C++17 для x86 и x64, Windows SDK с заголовками Direct3D 9 и .NET Framework 4.8 с WPF. Игра на этапе компиляции не требуется.
 

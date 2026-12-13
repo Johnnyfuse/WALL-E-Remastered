@@ -82,7 +82,9 @@ struct ShadowPass {
         if(combine && a.Width==desc.Width && a.Height==desc.Height && a.Format==desc.Format &&
            a.MultiSampleType==desc.MultiSampleType && a.MultiSampleQuality==desc.MultiSampleQuality)return true;
         release();desc=a;
-        h=a.Height<360?a.Height:360;
+        // Native shadow volumes have their own mask, independent of the atlas.
+        UINT cap=prefs.shadowTier>=2?720u:prefs.shadowTier==1?540u:360u;
+        h=std::min(a.Height,cap);
         w=(a.Width*h+a.Height/2)/a.Height;
         if(a.MultiSampleType!=D3DMULTISAMPLE_NONE &&
            FAILED(d->CreateRenderTarget(a.Width,a.Height,a.Format,a.MultiSampleType,a.MultiSampleQuality,FALSE,&ms,nullptr)))return false;
@@ -144,8 +146,10 @@ struct ShadowPass {
         if(ms && FAILED(d->StretchRect(ms,nullptr,resolved.surface,nullptr,D3DTEXF_NONE)))return 6;
         if(!setupQuad())return 7;
         if(!blit(reduced.surface,resolved.texture,down,.25f/w,.25f/h))return 8;
-        if(!blit(mid.surface,reduced.texture,kernel,1.f/w,0))return 9;
-        if(!blit(wide.surface,mid.texture,kernel,0,1.f/h))return 10;
+        // Retain a penumbra while recovering detail near the tracks.
+        float spread=1.f+.30f*std::max(0.f,h/360.f-1.f);
+        if(!blit(mid.surface,reduced.texture,kernel,spread/w,0))return 9;
+        if(!blit(wide.surface,mid.texture,kernel,0,spread/h))return 10;
         if(!blit(saved.color,wide.texture,combine,0,0,true))return 11;
         return 0;
     }

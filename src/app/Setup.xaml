@@ -26,7 +26,7 @@
     <TextBlock Text="WALL-E" Margin="15,0,9,0" FontSize="21" FontWeight="Bold" VerticalAlignment="Center"/>
     <TextBlock Text="REMASTERED" FontSize="18" FontWeight="SemiBold" Foreground="#A7BAC4" VerticalAlignment="Center"/>
    </StackPanel>
-   <TextBlock Text="PC   /   0.19.1" FontFamily="Consolas" FontSize="14" Foreground="#8ED8E3" Margin="0,0,32,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+   <TextBlock Text="PC   /   0.20.0" FontFamily="Consolas" FontSize="14" Foreground="#8ED8E3" Margin="0,0,32,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
   </Grid>
   <Rectangle Grid.Row="1"><Rectangle.Fill><DrawingBrush TileMode="Tile" Viewport="0,0,17,6" ViewportUnits="Absolute" ViewboxUnits="Absolute" Viewbox="0,0,17,6">
    <DrawingBrush.Drawing><GeometryDrawing Brush="#EEA735" Geometry="M0 6L4 0H12L8 6Z"/></DrawingBrush.Drawing></DrawingBrush></Rectangle.Fill></Rectangle>
