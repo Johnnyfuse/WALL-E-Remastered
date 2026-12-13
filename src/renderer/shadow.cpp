@@ -16,7 +16,7 @@ using Device=IDirect3DDevice9;
 // Immutable per-session snapshot created by the launch worker under its lock.
 struct Preferences {
     float pbr=1,shadows=1,relief=1,lamps=1,volume=1,ssr=1;
-    UINT shadowTier=1;
+    UINT shadowTier=1,materialTier=1;
     bool hd=true,temporal=true,bounce=true,ao=true;
     void read(){
         auto pct=[](const wchar_t* key){
@@ -25,6 +25,8 @@ struct Preferences {
         };
         shadowTier=GetPrivateProfileIntW(L"Graphics",L"ShadowTier",1,PREF_PATH);
         if(shadowTier>2)shadowTier=1;
+        materialTier=GetPrivateProfileIntW(L"Graphics",L"MaterialTier",1,PREF_PATH);
+        if(materialTier>2)materialTier=1;
         hd=GetPrivateProfileIntW(L"Graphics",L"HD",1,PREF_PATH)==1;
         report("HD enabled=%d",hd);
         pbr=pct(L"PBR");shadows=pct(L"Shadows");relief=pct(L"Relief");lamps=pct(L"Lamps");

@@ -138,7 +138,7 @@ struct DepthPass {
                FAILED(d->CreatePixelShader(code_mergeLights,&merge))){
                 lights.available=false;report("Local light setup failed");return;
             }
-            report("Local light ready, %u sources",count);
+            report("Local light ready, %u sources, material gloss=%.2f",count,std::min(1.f,prefs.pbr));
         }
         maps.select(d,lights,count,test,frames);
         airCount=count;
@@ -159,7 +159,7 @@ struct DepthPass {
             d->SetSamplerState(i,D3DSAMP_MAGFILTER,D3DTEXF_POINT);
         }
         maps.bind(d,view,frames);
-        float scales[8]={prefs.shadows,prefs.ao?1.f:0.f,prefs.ssr,prefs.volume,prefs.lamps,0,0,0};
+        float scales[8]={prefs.shadows,prefs.ao?1.f:0.f,prefs.ssr,prefs.volume,prefs.lamps,std::min(1.f,prefs.pbr),0,0};
         if(FAILED(d->SetPixelShaderConstantF(49,scales,2))){fail("settings");return;}
         if(FAILED(d->SetTexture(0,zTex)) || FAILED(d->SetPixelShaderConstantF(0,params,4)) ||
            !quad(raw.surface,ambient,nullptr) || !quad(filtered.surface,smooth,raw.texture) ||

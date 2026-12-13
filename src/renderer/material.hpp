@@ -1,4 +1,5 @@
 #include "material.inc"
+#include "pom.inc"
 #include <algorithm>
 #include <vector>
 #include <map>
@@ -12,6 +13,34 @@ struct Relief {
     std::map<unsigned,Material> cache;
     std::map<IDirect3DPixelShader9*,int> types;
     IDirect3DPixelShader9* programs[8]={};
+    // Keep the original programs available for vertex-colour draws,
+    // neutral maps and older drivers that reject long ps_2_a programs.
+    struct Parallax {
+        IDirect3DPixelShader9* shader[14]={};
+        unsigned hits=0;
+        bool available=false;
+        void reset(){
+            for(auto& p:shader)drop(p);
+            available=false;hits=0;
+        }
+        void init(Device* d,const DWORD* const* code,int steps){
+            for(int i=0;i<14;i++)if(code[i]&&FAILED(d->CreatePixelShader(code[i],&shader[i]))){
+                report("POM %d skipped, unsupported shader %d",steps,i);
+                reset();return;
+            }
+            available=true;
+        }
+    } coarse,deep;
+    void initParallax(){
+        if(!prefs.materialTier||prefs.relief<=0)return;
+        const DWORD* four[]={pom4_0,pom4_1,pom4_2,pom4_3,pom4_4,nullptr,pom4_6,nullptr,
+                            pom4_8,pom4_9,pom4_10,pom4_11,pom4_12,nullptr};
+        const DWORD* eight[]={pom8_0,pom8_1,pom8_2,pom8_3,nullptr,nullptr,pom8_6,nullptr,
+                             pom8_8,pom8_9,pom8_10,pom8_11,nullptr,nullptr};
+        coarse.init(d,four,4);
+        if(prefs.materialTier>=2)deep.init(d,eight,8);
+        report("POM ready tier=%u four=%d eight=%d",prefs.materialTier,coarse.available,deep.available);
+    }
     bool ready=false,failed=false;
     unsigned hits=0,pbrHits=0;
     explicit Relief(Device* device):d(device){}
@@ -20,7 +49,7 @@ struct Relief {
         if(file){fclose(file);file=nullptr;}bytesUsed=0;tick=0;
         for(auto& it:cache){retire(it.second);drop(it.second.tex);drop(it.second.orm);}
         for(auto& it:types)it.first->Release();
-        resetHD();drop(grain);cache.clear();types.clear();for(auto& p:programs)drop(p);
+        coarse.reset();deep.reset();resetHD();drop(grain);cache.clear();types.clear();for(auto& p:programs)drop(p);
         ready=failed=false;hits=pbrHits=0;
     }
     #include "grain.hpp"
@@ -31,6 +60,7 @@ struct Relief {
             failed=true;report("Relief disabled, unsupported shader %d",i);return false;
         }
         if(!micro()){failed=true;report("Grain texture unavailable");return false;}
+        initParallax();
         return ready=true;
     }
     int identify(IDirect3DPixelShader9* ps){
@@ -76,6 +106,14 @@ struct Relief {
         ColorSlot color;
         const bool useHD=!mirror&&bindHD(*m,color);
         if(!mirror&&prefs.relief==0&&prefs.pbr==0&&!useHD){drop(ps);return fn();}
+        // Choose before remapping the mirrored draw to the normal pass.
+        // Variant 4 combines a light map and environment map and has a
+        // smaller constant budget. Both passes must use the same hit UV.
+        Parallax* pom=nullptr;
+        if(variant<5 && m->controls[0]>0 && m->controls[2]<=1.f/64){
+            if(deep.available && variant!=4 && m->controls[2]<=1.f/128)pom=&deep;
+            else if(coarse.available)pom=&coarse;
+        }
         float prev[8]={};IDirect3DBaseTexture9* detail=nullptr,*oldOrm=nullptr;
         float settings[8]; memcpy(settings,m->controls,sizeof(settings));
         settings[7]=m->orm?prefs.pbr:0.f;
@@ -98,8 +136,19 @@ struct Relief {
             normals=changed&&SUCCEEDED(d->SetRenderState(D3DRS_COLORWRITEENABLE,7));
             variant=variant==5?7:6;
         }
-        bool ok=(!mirror||normals)&&SUCCEEDED(d->SetTexture(13,m->orm?m->orm:m->tex))&&SUCCEEDED(d->SetTexture(14,grain))&&SUCCEEDED(d->SetTexture(15,m->tex))&&SUCCEEDED(d->SetPixelShaderConstantF(30,settings,2))&&SUCCEEDED(d->SetPixelShader(useHD?enhanced[variant]:programs[variant]));
-        HRESULT hr=ok?fn():E_FAIL;
+        IDirect3DPixelShader9* original=useHD?enhanced[variant]:programs[variant];
+        bool ok=(!mirror||normals)&&SUCCEEDED(d->SetTexture(13,m->orm?m->orm:m->tex))&&SUCCEEDED(d->SetTexture(14,grain))&&SUCCEEDED(d->SetTexture(15,m->tex))&&SUCCEEDED(d->SetPixelShaderConstantF(30,settings,2));
+        HRESULT hr=E_FAIL;
+        if(ok&&pom){
+            if(SUCCEEDED(d->SetPixelShader(pom->shader[variant+(useHD?8:0)])))hr=fn();
+            if(FAILED(hr)){
+                pom->available=false;
+                report("POM fallback variant=%d hr=%08x",variant,hr);
+            }else if(!mirror&&(++pom->hits==1||pom->hits==10000||pom->hits==30000)){
+                report("POM OK steps=%d draws=%u material=%08x",pom==&deep?8:4,pom->hits,m->hdId);
+            }
+        }
+        if(ok&&FAILED(hr)&&SUCCEEDED(d->SetPixelShader(original)))hr=fn();
         color.restore();
         if(mirror){
             d->SetRenderState(D3DRS_COLORWRITEENABLE,0);

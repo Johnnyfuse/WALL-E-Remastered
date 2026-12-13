@@ -21,7 +21,7 @@
             report("HD unavailable, native RGB");hdOff=true;return false;
         }
         anisotropic=(caps.TextureFilterCaps&D3DPTFILTERCAPS_MINFANISOTROPIC)!=0;
-        aniso=anisotropic?std::min<DWORD>(4,caps.MaxAnisotropy):1;
+        aniso=anisotropic?std::min<DWORD>(prefs.materialTier>=2?16: prefs.materialTier==1?8:4,caps.MaxAnisotropy):1;
         const DWORD* codes[]={surface8,surface9,surface10,surface11,surface12,surface13};
         for(int i=0;i<6;i++)if(FAILED(d->CreatePixelShader(codes[i],&enhanced[i]))){
             report("HD shader unavailable %d",i);hdOff=true;return false;

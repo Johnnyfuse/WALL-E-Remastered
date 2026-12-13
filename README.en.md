@@ -2,7 +2,7 @@
 
 [Русский](README.md) · **English**
 
-**Unofficial graphics mod for WALL-E (2008) on PC · 0.20.0 Universal**
+**Unofficial graphics mod for WALL-E (2008) on PC · 0.21.0 Universal**
 
 WALL-E Remastered keeps the original texture artwork and changes how surfaces respond to light. On Earth, lamps bring out the dents in metal panels. Aboard the Axiom, polished floors reflect objects in view. The launcher lets you adjust the graphics, preview stickers on WALL-E and EVE, or jump straight to a chapter.
 
@@ -41,6 +41,8 @@ The original Steam release is on the left and the mod is on the right. Click a s
 
 The launcher and installer use Russian labels. Start with **Balanced** (Баланс). Choose **Full** (Полный) for global illumination. For a higher frame rate, try **Economy** (Экономный) or turn off volumetric lighting and reflections under **Custom** (Свой). Changes take effect the next time you launch the game.
 
+**Materials in 0.21.0.** Look at WALL-E’s body or floor panels from an angle to see the new surface depth. Parallax occlusion mapping (POM) lets raised details hide parts of nearby recesses. Balanced uses four steps, while Full and Custom use up to eight. Surfaces without suitable maps keep the previous shading. Lamp highlights now respond to surface gloss. Enabling 2× textures also enables up to 16× anisotropic filtering on supported GPUs.
+
 **Shadows in 0.20.0.** Full and Custom use a 2048 × 2048 sun shadow map and can capture shadows from off-screen objects for up to two lamps at once. At 1440p, the native shadow mask increases from 640 × 360 to 1280 × 720. Balanced uses PCSS with one shadow-mapped lamp. Economy retains the previous map sizes and fixed filtering.
 
 ## Compatibility
@@ -53,7 +55,7 @@ You’ll need your own installed copy of WALL-E for Windows. Make sure the origi
 | Russian DVD (2008) | Tests for 0.19.0 covered mod installation, the desktop shortcut, and the workshop. The game requested the original disc, so level loading remains unverified. The files for this edition were checked again for 0.19.1. |
 | Other 32-bit PC editions | Experimental. The installer checks the archives, shaders, and executable format. Tests confirmed which executable the launcher selects for direct launch. Compatibility varies by build. |
 
-For 0.20.0, we tested installation and removal on test copies and launched four levels on Steam at 2560 × 1440 using the Full preset. We have not tested a full playthrough.
+For 0.21.0, we tested installation and removal on test copies. At 2560 × 1440 on Steam, we checked the opening scenes on Earth and the Axiom with the Full preset, plus Balanced settings on the Axiom and Economy settings on Earth. We have not tested a full playthrough.
 
 ## Installation
 

@@ -281,7 +281,13 @@ float4 illuminate(float2 uv:TEXCOORD0):COLOR0{
     float3 dx=closer(offset3(pos,float2(stepUV.x,0),z),offset3(pos,float2(-stepUV.x,0),z));
     float3 dy=closer(offset3(pos,float2(0,stepUV.y),z),offset3(pos,float2(0,-stepUV.y),z));
     float3 n=normalize(cross(dy,dx));
-    float3 shadeNormal=decodeOct(tex2Dlod(fine,float4(pos,0,0)).rg);
+    // Blue is the material gloss used by the SSR pass. Vary the lamp
+    // lobe with the same roughness/metal response, including when SSR is off.
+    float3 detail=tex2Dlod(fine,float4(pos,0,0)).rgb;
+    float3 shadeNormal=decodeOct(detail.rg);
+    float gloss=detail.b*detail.b;
+    float lampPower=lerp(18,9+87*gloss,lampScale.y);
+    float lampGain=lerp(.28,.095+.52*gloss,lampScale.y);
     float valid=saturate((dot(n,shadeNormal)-.55)*4)*saturate(3-2*dot(shadeNormal,shadeNormal));
     float3 matNormal=normalize(lerp(n,shadeNormal,.78*valid));
     float3 energy=0;
@@ -315,8 +321,8 @@ float4 illuminate(float2 uv:TEXCOORD0):COLOR0{
                     float bulb=bulbVisibility(p,n,src,slot,slot>0?focusLamp.w:focusLamp.y);
                     cover=max(cover,bulb);
                 }
-                float shine=pow(saturate(dot(matNormal,normalize(l-normalize(p)))),18);
-                energy+=color.xyz*(lambert+.28*shine)*attenuation*(1-saturate((screen.z>0?.92:0)*cover*tuning.x));
+                float shine=pow(saturate(dot(matNormal,normalize(l-normalize(p)))),lampPower);
+                energy+=color.xyz*(lambert+lampGain*shine)*attenuation*(1-saturate((screen.z>0?.92:0)*cover*tuning.x));
             }
         }
     }
