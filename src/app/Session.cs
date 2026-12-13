@@ -46,6 +46,7 @@ partial class Mod {
         string tier=profile=="0"?"0":profile=="2"||profile=="3"?"2":"1";
         buffer.AppendLine("ShadowTier="+tier);
         buffer.AppendLine("MaterialTier="+tier);
+        buffer.AppendLine("AOTier="+tier);
         if(settings.ContainsKey("GraphicsPBR"))entry("PBR",0,150);
         else buffer.AppendLine("PBR="+(settings.ContainsKey("LauncherProfile")&&settings["LauncherProfile"]=="0"?"0":settings.ContainsKey("LauncherProfile")&&settings["LauncherProfile"]=="1"?"75":"100"));
         if(settings.ContainsKey("GraphicsHD"))entry("HD",0,1);

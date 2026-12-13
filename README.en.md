@@ -2,7 +2,7 @@
 
 [Русский](README.md) · **English**
 
-**Unofficial graphics mod for WALL-E (2008) on PC · 0.21.0 Universal**
+**Unofficial graphics mod for WALL-E (2008) on PC · 0.22.0 Universal**
 
 WALL-E Remastered keeps the original texture artwork and changes how surfaces respond to light. On Earth, lamps bring out the dents in metal panels. Aboard the Axiom, polished floors reflect objects in view. The launcher lets you adjust the graphics, preview stickers on WALL-E and EVE, or jump straight to a chapter.
 
@@ -31,7 +31,7 @@ The original Steam release is on the left and the mod is on the right. Click a s
 
 | Feature | What you’ll see |
 | --- | --- |
-| Lighting and shadows | Contact-hardening shadows (PCSS), shadow maps for up to two lamps at once, screen-space ambient occlusion (SSAO), volumetric lighting, and light from the ten nearest lamps. |
+| Lighting and shadows | Contact-hardening shadows (PCSS), shadow maps for up to two lamps at once, ambient occlusion (GTAO or SSAO), volumetric lighting, and light from the ten nearest lamps. |
 | Surface detail and materials | The installer generates 4,131 sets of material maps from the original textures. These control surface relief, gloss, roughness, metallic appearance, and glow. |
 | Screen-space reflections (SSR) | Reflective surfaces show objects visible on screen. On the Axiom, the mod hides two types of simulated reflections when SSR renders successfully. |
 | Screen-space global illumination (SSGI) | Light bouncing off a surface casts some of its color onto nearby objects. Stabilization reduces flicker in indirect lighting and reflections as you move. |
@@ -40,6 +40,8 @@ The original Steam release is on the left and the mod is on the right. Click a s
 | Developer panel | Choose from 37 starting points, including 27 story chapters. Search by map or mission, select one of nine character models, set starting health and laser charge, or skip cutscenes. |
 
 The launcher and installer use Russian labels. Start with **Balanced** (Баланс). Choose **Full** (Полный) for global illumination. For a higher frame rate, try **Economy** (Экономный) or turn off volumetric lighting and reflections under **Custom** (Свой). Changes take effect the next time you launch the game.
+
+**Lighting in 0.22.0.** Look under crates and along the seams where walls meet the floor. Ground-truth ambient occlusion (GTAO) estimates how much light nearby surfaces block. Screen-space global illumination (SSGI) now uses 50 samples instead of 32 and checks for blockers at four points instead of two. Full enables both effects. Balanced keeps GTAO without SSGI, and Economy retains SSAO. Custom lets you toggle the effects independently.
 
 **Materials in 0.21.0.** Look at WALL-E’s body or floor panels from an angle to see the new surface depth. Parallax occlusion mapping (POM) lets raised details hide parts of nearby recesses. Balanced uses four steps, while Full and Custom use up to eight. Surfaces without suitable maps keep the previous shading. Lamp highlights now respond to surface gloss. Enabling 2× textures also enables up to 16× anisotropic filtering on supported GPUs.
 
@@ -55,7 +57,7 @@ You’ll need your own installed copy of WALL-E for Windows. Make sure the origi
 | Russian DVD (2008) | Tests for 0.19.0 covered mod installation, the desktop shortcut, and the workshop. The game requested the original disc, so level loading remains unverified. The files for this edition were checked again for 0.19.1. |
 | Other 32-bit PC editions | Experimental. The installer checks the archives, shaders, and executable format. Tests confirmed which executable the launcher selects for direct launch. Compatibility varies by build. |
 
-For 0.21.0, we tested installation and removal on test copies. At 2560 × 1440 on Steam, we checked the opening scenes on Earth and the Axiom with the Full preset, plus Balanced settings on the Axiom and Economy settings on Earth. We have not tested a full playthrough.
+For 0.22.0, we tested installation and removal on test copies. At 2560 × 1440 on Steam, we checked the opening scenes on Earth and the Axiom with the Full preset, plus Balanced settings on the Axiom and Economy settings on Earth. We have not tested a full playthrough.
 
 ## Installation
 

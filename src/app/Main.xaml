@@ -95,7 +95,7 @@
      <Path Fill="#FFB936" Data="M0,17 L7,0 H13 L6,17 Z M10,17 L17,0 H23 L16,17 Z M20,17 L27,0 H33 L26,17 Z"/>
      <TextBlock Text="WALL-E" Margin="13,0,7,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
      <TextBlock Text="REMASTERED" FontSize="13" FontWeight="SemiBold" Foreground="#A7BAC4" VerticalAlignment="Center"/>
-     <TextBlock Text="  /  0.21.0" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
+     <TextBlock Text="  /  0.22.0" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,6,4">
      <Button Name="DevSwitch" Content="‹/›   Разработчик" Foreground="#8FE4F3" Background="#192932" BorderBrush="#36525F" Margin="0,1,14,1" Padding="15,2" ToolTip="Выбор уровня и условий запуска"/>
@@ -180,7 +180,7 @@
       <CheckBox Name="HD" Content="Текстуры ×2"/>
       <CheckBox Name="Temporal" Content="Стабилизация света и SSR"/>
       <CheckBox Name="Bounce" Content="Глобальный свет (SSGI)"/>
-      <CheckBox Name="AO" Content="Затенение в углублениях (SSAO)"/>
+      <CheckBox Name="AO" Content="Затенение в углублениях"/>
      </StackPanel>
      <Border Grid.Row="4" Background="#10191F" CornerRadius="5" Padding="13,0" Margin="0,6,0,0">
       <DockPanel VerticalAlignment="Center"><TextBlock Text="i" FontWeight="Bold" Foreground="#84D7EA" Margin="0,0,12,0" VerticalAlignment="Center"/>

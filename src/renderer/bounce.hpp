@@ -53,7 +53,7 @@
             d->SetSamplerState(k,D3DSAMP_ADDRESSU,D3DTADDRESS_CLAMP);d->SetSamplerState(k,D3DSAMP_ADDRESSV,D3DTADDRESS_CLAMP);
             d->SetSamplerState(k,D3DSAMP_SRGBTEXTURE,FALSE);
         }
-        float ctrl[]={9.2f,8.6f,1.f,1.f};
+        float ctrl[]={9.2f,9.4f,1.f,1.f};
         const bool track=prefs.bounce&&prevReady&&startGI();
         const unsigned phase=track?(presentID%16):0;
         float rotation[]={(phase*7%16)/16.f,(phase*11%16)/16.f,0,0};
@@ -86,5 +86,5 @@
         for(int k=4;k<=8;++k)d->SetTexture(k,nullptr);
         if(history&&!error){std::swap(oldGI,filtered);giFresh=true;}
         if(error){bounceOff=true;report("Bounce fallback at stage %d",error);}
-        else if(++bounced==1||bounced==120||bounced==390)report("SSGI OK %u %ux%u history=%d retained=%u phase=%u",bounced,w/2,h/2,history,giCount,phase);
+        else if(++bounced==1||bounced==120||bounced==390)report("SSGI OK %u %ux%u history=%d retained=%u phase=%u rays=10x5 visibility=4",bounced,w/2,h/2,history,giCount,phase);
     }

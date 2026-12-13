@@ -11,6 +11,8 @@ struct DepthPass {
     ShadowAtlas maps;
     float view[5][4]={};
     IDirect3DPixelShader9 *lamp=nullptr,*merge=nullptr;
+    IDirect3DPixelShader9* horizon=nullptr;
+    bool horizonOff=false;
     IDirect3DPixelShader9 *ambient=nullptr,*smooth=nullptr,*apply=nullptr;
     UINT w=0,h=0,num=0,frames=0;
     bool off=false,done=false,fresh=true,valid=false;
@@ -22,6 +24,7 @@ struct DepthPass {
     void reset(){
         clearAir();clearSSR();clearBounce();maps.release();drop(lamp);drop(merge);spot.clear();detail.clear();lights=LampSet{};
         drop(z);drop(zTex);drop(sink);drop(target);drop(mainZ);
+        drop(horizon);horizonOff=false;
         drop(ambient);drop(smooth);drop(apply);raw.clear();filtered.clear();
         missing=0;lastLight=0;haveKey=captured=false;picked=candidate=sawVolume=alternative=false;params[15]=0;
         num=frames=0;off=done=valid=false;fresh=true;
@@ -160,11 +163,30 @@ struct DepthPass {
         }
         maps.bind(d,view,frames);
         float scales[8]={prefs.shadows,prefs.ao?1.f:0.f,prefs.ssr,prefs.volume,prefs.lamps,std::min(1.f,prefs.pbr),0,0};
-        if(FAILED(d->SetPixelShaderConstantF(49,scales,2))){fail("settings");return;}
-        if(FAILED(d->SetTexture(0,zTex)) || FAILED(d->SetPixelShaderConstantF(0,params,4)) ||
-           !quad(raw.surface,ambient,nullptr) || !quad(filtered.surface,smooth,raw.texture) ||
+        if(FAILED(d->SetTexture(0,zTex))||FAILED(d->SetPixelShaderConstantF(0,params,4))){
+            fail("depth inputs");return;
+        }
+        // Use the spare denoising buffer until the shadow pass consumes it.
+        // On failure discard its contents and keep the legacy SSAO route.
+        bool advanced=prefs.ao&&prefs.aoTier>0&&!horizonOff;
+        if(advanced){
+            scales[1]=0;
+            scales[6]=prefs.aoTier>=2?4.f:3.f;
+            scales[7]=prefs.aoTier>=2?5.f:4.f;
+            if((!horizon&&FAILED(d->CreatePixelShader(code_gtao,&horizon))) ||
+               FAILED(d->SetPixelShaderConstantF(49,scales,2)) || !quad(filtered.surface,horizon,nullptr)){
+                advanced=false;horizonOff=true;scales[1]=1;scales[6]=scales[7]=0;
+                report("GTAO unavailable, using SSAO");
+            }
+        }
+        if(!advanced&&FAILED(d->SetPixelShaderConstantF(49,scales,2))){fail("settings");return;}
+        if(!quad(raw.surface,ambient,advanced?filtered.texture:nullptr) ||
+           !quad(filtered.surface,smooth,raw.texture) ||
            !quad(saved.color,apply,filtered.texture,true))fail("filter");
-        else if(frames==1||frames==120)report("AO OK %u mirrored draws, near %f, z %.6f",num,params[7],params[6]);
+        else if(frames==1||frames==120){
+            report("AO OK %u mirrored draws, near %f, z %.6f",num,params[7],params[6]);
+            report("Occlusion %s frame=%u slices=%.0f steps=%.0f",advanced?"GTAO":prefs.ao?"SSAO":"off",frames,scales[6],scales[7]);
+        }
         airCount=0;
         if(!off&&prefs.lamps>0)localLights(saved.color);
         giFresh=ssrFresh=prevReady=false;

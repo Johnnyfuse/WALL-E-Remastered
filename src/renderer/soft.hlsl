@@ -190,6 +190,61 @@ float3 offset3(float2 pos, float2 du, float z){
     return float3(((pos-.5)*(q-z)+du*q)*projection.xy,q-z);
 }
 float3 closer(float3 a,float3 b){return abs(a.z)<abs(b.z)?a:-b;}
+// Integrate the missing cosine-weighted arc from the local tangent to
+// each horizon in a view-aligned slice (Jimenez et al., ATVI-TR-16-01).
+// Subtracting the visible arc from its open-plane value keeps flat or
+// tilted surfaces neutral even with very few angular samples.
+float arcLoss(float horizon,float tangentH,float projectedCos,float projectedSin){
+    float s=sqrt(saturate(1-horizon*horizon));
+    float arc=acos(clamp(tangentH,-1,1))-acos(clamp(horizon,-1,1));
+    return max(0,.5*(projectedCos*horizon*horizon+projectedSin*(horizon*s+arc)));
+}
+float4 gtao(float2 uv:TEXCOORD0):COLOR0{
+    float2 pos=uv-.5*stepUV.xy;
+    float z=viewZ(pos);
+    float3 dx=closer(offset3(pos,float2(stepUV.x,0),z),offset3(pos,float2(-stepUV.x,0),z));
+    float3 dy=closer(offset3(pos,float2(0,stepUV.y),z),offset3(pos,float2(0,-stepUV.y),z));
+    float3 n=cross(dy,dx);
+    n*=rsqrt(max(dot(n,n),1e-18));
+    float3 eye=-normalize(float3((pos-.5)*projection.xy,1));
+    float nv=saturate(dot(n,eye));
+    float radius=1.10;
+    float reach=min(.24*screen.y,screen.z*radius/max(.1,z));
+    float noise=frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
+    float occlusion=0;
+    // Stable spatial rotation; no history buffer or camera jitter required.
+    [loop] for(int i=0;i<int(lampScale.z)*(z<48 && nv>.015);i++){
+        float a=3.14159265*(noise+i)/lampScale.z;
+        float2 dir=float2(cos(a),sin(a));
+        float3 axis=float3(dir,0);
+        float3 tangent=normalize(axis-eye*dot(axis,eye));
+        float nt=dot(n,tangent);
+        float inv=rsqrt(max(.00001,nv*nv+nt*nt));
+        float jitter=frac(noise*4.17+i*.618034);
+        [loop] for(int side=0;side<2;side++){
+            float signDir=1-2*side;
+            float ns=nt*signDir;
+            float baseline=clamp(-ns*inv,-1,1);
+            float horizon=baseline;
+            [loop] for(int ring=0;ring<int(lampScale.w);ring++){
+                float t=(ring+.38+.60*jitter)/lampScale.w;
+                float2 du=floor(signDir*dir*(1.35+reach*t*t)+.5)*stepUV.xy;
+                float3 d=offset3(pos,du,z);
+                float d2=dot(d,d);
+                float cs=dot(eye,d)*rsqrt(max(1e-10,d2));
+                float2 edge=.5-abs(pos+du-.5);
+                float inside=saturate(min(edge.x,edge.y)*100);
+                float falloff=inside*saturate(1.18-d2*(1.18/(radius*radius)));
+                // A small angular bias rejects quantization on a flat plane.
+                horizon=max(horizon,baseline+falloff*(cs-baseline-.026));
+            }
+            occlusion+=arcLoss(horizon,baseline,nv,ns);
+        }
+    }
+    float occ=min(.55,occlusion*(1.06/lampScale.z))*saturate((48-z)/25);
+    return float4(occ,z,n.xy);
+}
+
 float4 ao(float2 uv:TEXCOORD0):COLOR0{
     float2 pos=uv-.5*stepUV.xy;
     float z=viewZ(pos);
@@ -213,6 +268,9 @@ float4 ao(float2 uv:TEXCOORD0):COLOR0{
         dir=float2(-.7373688*dir.x-.6754903*dir.y,.6754903*dir.x-.7373688*dir.y);
     }
     float ambient=tuning.y*min(.48,occ*(3.15/20))*saturate((48-z)/25);
+    // GTAO already ran in the spare half-resolution target. In this
+    // case tuning.y is zero, so we never stack two occlusion estimates.
+    [branch]if(lampScale.z>0)ambient=tex2Dlod(fine,float4(uv,0,0)).r;
     float shade=0;
     // Short steps towards the light in view space. Reject far-side silhouettes
     // and fade to unshadowed at the screen edges and in the distance.
@@ -236,16 +294,18 @@ float4 ao(float2 uv:TEXCOORD0):COLOR0{
         float occlusion=sunVisibility(float3((pos-.5)*projection.xy*z,z),normal);
         shadow=max(shadow,occlusion*mapFlags.x*(.115+.46*keyLight.w));
     }
-    return float4(ambient+(1-ambient)*saturate(shadow*tuning.x),z,0,1);
+    return float4(ambient+(1-ambient)*saturate(shadow*tuning.x),z,normal.xy);
 }
 float4 denoise(float2 uv:TEXCOORD0):COLOR0{
-    float2 center=tex2D(fine,uv).rg;
+    float4 center=tex2Dlod(fine,float4(uv,0,0));
     float sum=0,weight=0;
-    [unroll]for(int i=-2;i<=2;++i){
-        [unroll]for(int j=-2;j<=2;++j){
-            float2 value=tex2D(fine,uv+float2(i,j)*stepUV.zw).rg;
+    [loop]for(int i=-2;i<=2;++i){
+        [loop]for(int j=-2;j<=2;++j){
+            float4 value=tex2Dlod(fine,float4(uv+float2(i,j)*stepUV.zw,0,0));
             float k=saturate(1-abs(center.y-value.y)*52/max(.8,center.y));
-            k*=k*exp(-.28*(i*i+j*j));
+            float2 slope=value.zw-center.zw;
+            float orientation=lampScale.z>0?saturate(1.15-dot(slope,slope)*1.6):1;
+            k*=k*exp(-.28*(i*i+j*j))*orientation;
             sum+=value.x*k; weight+=k;
         }
     }
@@ -371,7 +431,7 @@ float obstruction(float2 start,float2 end,float z0,float z1,float t){
 sampler2D surfaceInfo:register(s6);
 float4 showSSR:register(c33);
 float shine(float2 uv){return tex2Dlod(surfaceInfo,float4(uv,0,0)).b;}
-// Diffuse SSGI. Integrate visible increments along 8 azimuths. Occluded
+// Diffuse SSGI. Integrate visible increments along 10 azimuths. Occluded
 // samples never donate colour. Direct contains no prior GI or reflected image.
 float4 giPhase : register(c51);
 float4 bounceGather(float2 uv:TEXCOORD0):COLOR0{
@@ -379,15 +439,15 @@ float4 bounceGather(float2 uv:TEXCOORD0):COLOR0{
     float2 pos=uv-.5*stepUV.xy;
     float3 p=viewFromScreen(pos,g.w);
     float noise=frac(52.982*frac(dot(floor(uv*screen.xy),float2(.06711056,.00583715))));
-    float angle=.78539816*frac(noise+giPhase.x);
+    float angle=.62831853*frac(noise+giPhase.x);
     float2 dir=float2(cos(angle),sin(angle));
     float reach=min(screen.y*.52,screen.z*.5*bounceCtrl.x/max(g.w,.3));
     float3 energy=0;
-    [loop] for(int axis=0;axis<8*(g.w<52);axis++){
+    [loop] for(int axis=0;axis<10*(g.w<52);axis++){
         float horizon=0;
         float jitter=frac(noise*3.71+giPhase.y+axis*.618034);
-        [loop] for(int ring=0;ring<4;ring++){
-            float t=(ring+.32+.68*jitter)*.25;
+        [loop] for(int ring=0;ring<5;ring++){
+            float t=(ring+.32+.68*jitter)*.20;
             float2 q=uv+floor(dir*(1.8+reach*t*t*t)+.5)*stepUV.zw;
             float2 samplePos=q-.5*stepUV.xy;
             float4 other=tex2Dlod(geometry,float4(q,0,0));
@@ -400,25 +460,30 @@ float4 bounceGather(float2 uv:TEXCOORD0):COLOR0{
             float close=saturate(d2*620);
             float atten=saturate(1-d2/(bounceCtrl.x*bounceCtrl.x));
             float newArc=max(0,cosIn-horizon);
-            float weight=(newArc+.17*cosIn)*sqrt(cosOut)*edge*close*atten;
+            // Long rays see a smaller solid angle. Keep contact colour
+            // while reducing duplicate light from the same horizon.
+            float weight=(newArc+.115*cosIn)*sqrt(cosOut)*edge*close*atten;
             horizon=max(horizon,cosIn*edge*close*atten);
             [branch] if(weight>.0005){
-                float vis=1-max(obstruction(pos,samplePos,g.w,other.w,.35),
-                                obstruction(pos,samplePos,g.w,other.w,.72));
+                float nearBlock=max(obstruction(pos,samplePos,g.w,other.w,.18),
+                                    obstruction(pos,samplePos,g.w,other.w,.39));
+                float farBlock=max(obstruction(pos,samplePos,g.w,other.w,.61),
+                                   obstruction(pos,samplePos,g.w,other.w,.82));
+                float vis=1-max(nearBlock,farBlock);
                 float3 c=tex2Dlod(litScene,float4(samplePos,0,0)).rgb;
                 float3 flux=c*c;
                 float y=dot(flux,float3(.25,.65,.1));
                 // Prefer diffuse donors. Suppress sharp specular hits, keep
                 // coloured light pools and bright emissive signs.
                 float gloss=shine(samplePos);
-                float3 color=max(0,lerp(y.xxx,flux,1.58));
-                float power=(1-.50*gloss*gloss)*(.96+.48*smoothstep(.45,.95,y));
+                float3 color=max(0,lerp(y.xxx,flux,1.42));
+                float power=(1-.59*gloss*gloss)*(1.06+.38*smoothstep(.45,.95,y));
                 energy+=color*(weight*vis*power);
             }
         }
-        dir=.70710678*float2(dir.x-dir.y,dir.x+dir.y);
+        dir=float2(.80901699*dir.x-.58778525*dir.y,.58778525*dir.x+.80901699*dir.y);
     }
-    return float4(energy*(bounceCtrl.y/8)*saturate((52-g.w)/18),g.w);
+    return float4(energy*(bounceCtrl.y/10)*saturate((52-g.w)/18),g.w);
 }
 
 
@@ -429,7 +494,7 @@ float4 bounceSmooth(float2 uv:TEXCOORD0):COLOR0{
         float2 q=uv+float2(i,j)*stepUV.zw*bounceCtrl.w;
         float4 v=tex2Dlod(fine,float4(q,0,0));
         float3 n=tex2Dlod(geometry,float4(q,0,0)).xyz;
-        float3 plane=viewFromScreen(q,v.a)-viewFromScreen(uv,g.a);
+        float3 plane=viewFromScreen(q-.5*stepUV.xy,v.a)-viewFromScreen(uv-.5*stepUV.xy,g.a);
         float edge=saturate(1-abs(dot(plane,g.xyz))*105/max(.9,g.a));
         float k=edge*saturate(1-abs(v.a-g.a)*12/max(.9,g.a))*saturate(3*dot(g.xyz,n)-2);
         k=k*k*exp(-.21*(i*i+j*j));
@@ -440,10 +505,20 @@ float4 bounceSmooth(float2 uv:TEXCOORD0):COLOR0{
 float4 bounceResolve(float2 uv:TEXCOORD0):COLOR0{
     float z=viewZ(uv);
     float3 sum=0;float weight=0;
-    [unroll]for(int i=-1;i<=1;++i)[unroll]for(int j=-1;j<=1;++j){
-        float4 v=tex2D(fine,uv+float2(i,j)*stepUV.zw);
-        float k=saturate(1-abs(v.a-z)*52/max(.9,z));
-        k=k*k*exp(-.46*(i*i+j*j));
+    // Reconstruct from actual half-resolution sample centres. A nearby
+    // surface across a crease can match Z but miss the receiver plane.
+    float3 receiver=viewFromScreen(uv,z);
+    float2 grid=(uv+.5*stepUV.xy)*screen.xy-.5;
+    float2 nearest=floor(grid+.5);
+    [loop]for(int i=-1;i<=1;++i)[loop]for(int j=-1;j<=1;++j){
+        float2 index=nearest+float2(i,j);
+        float2 q=(index+.5)*stepUV.zw;
+        float4 v=tex2Dlod(fine,float4(q,0,0));
+        float3 n=tex2Dlod(geometry,float4(q,0,0)).xyz;
+        float3 delta=viewFromScreen(q-.5*stepUV.xy,v.a)-receiver;
+        float k=saturate(1-abs(v.a-z)*24/max(.9,z));
+        k*=saturate(1-abs(dot(n,delta))/(.009+.003*z));
+        k=k*k*exp(-.72*dot(index-grid,index-grid));
         weight+=k;sum+=v.rgb*k;
     }
     float3 irradiance=sum/max(.25,weight);
@@ -629,8 +704,8 @@ float4 giAccumulate(float2 uv:TEXCOORD0):COLOR0{
         float3 nearby=lerp(now.rgb,v.rgb,saturate(1-abs(v.w-now.w)/(.025+.018*now.w)));
         lo=min(lo,nearby);hi=max(hi,nearby);
     }
-    float3 margin=.008+.28*(hi-lo)+.10*hi;
-    float reaction=saturate(1.16-length(old-now.rgb)/(.11+.75*length(hi)));
+    float3 margin=.005+.22*(hi-lo)+.075*hi;
+    float reaction=saturate(1.16-length(old-now.rgb)/(.075+.62*length(hi)));
     float alpha=.855*trust*saturate(weights*1.4)*reaction;
     now.rgb=lerp(now.rgb,clamp(old,lo-margin,hi+margin),alpha); } } return now;
 }
