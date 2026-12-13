@@ -1,6 +1,10 @@
-# WALL-E Remastered 0.23.2 для Windows
+# Vulkan Preview 0.24.0
 
-Запустите **WALL-E-Remastered-Setup.exe**. Установщик включает лаунчер, мастерскую и графический модуль. Он не содержит игру. Установщик и лаунчер без цифровой подписи.
+Кнопка «DirectX 9» вверху лаунчера включает экспериментальный режим Vulkan через DXVK 3.2.1. Для возврата нажмите «Vulkan · тест». Проверить выбранный при запуске игры режим можно по последней строке с Backend= в Remastered/render.log. Перед запуском лаунчер проверяет DXVK в отдельном процессе. При сбое этой проверки игра запускается через DirectX 9. Если игра не открывается, вернитесь к DirectX 9. Перед установкой стабильной версии удалите тестовую через её установщик.
+
+## Установка для Windows
+
+Запустите **WALL-E-Vulkan-Preview-Setup.exe**. Установщик включает лаунчер, мастерскую и графический модуль. Он не содержит игру. Установщик и лаунчер без цифровой подписи.
 
 ## Поддержка изданий
 
@@ -117,3 +121,32 @@ SSGI рассчитывает один отскок света. Теперь ш�
 Версия 0.14.0 добавляет автономную установку, поиск библиотек Steam и ярлык. Включены эффекты освещения, тени, рельеф, SSAO, отражения SSR, объёмный свет и мастерская версии 0.13. Переносить файлы из рабочего каталога разработки не требуется.
 
 Проект создан с помощью OpenAI Codex (GPT-6) и Universal Modder. Для интерфейса использована WPF, для графического модуля — Direct3D 9. Оригинальные игра, названия и персонажи принадлежат их правообладателям. Мод не является официальным продуктом Disney, Pixar, THQ или Valve.
+
+## DXVK 3.2.1
+
+Unmodified x32/d3d9.dll from https://github.com/doitsujin/dxvk/releases/tag/v3.2.1
+
+                  Copyright (c) 2017 Philip Rebohle
+                  Copyright (c) 2019 Joshua Ashton
+                  Copyright (c) 2019 Robin Kertels
+                  Copyright (c) 2023 Jeffrey Ellison
+
+                          zlib/libpng license
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+– The origin of this software must not be misrepresented; you must not
+  claim that you wrote the original software. If you use this software
+  in a product, an acknowledgment in the product documentation would be
+  appreciated but is not required.
+
+– Altered source versions must be plainly marked as such, and must not
+  be misrepresented as being the original software.
+
+– This notice may not be removed or altered from any source distribution.

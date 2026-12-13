@@ -16,6 +16,25 @@ if ($dest.TrimEnd('\') -eq (Join-Path $PSScriptRoot 'download')) { throw 'Choose
 $native = Join-Path $PSScriptRoot 'src\build-native.cmd'
 Push-Location -LiteralPath $dest
 try {
+    # The preview installer is self-contained. The game never downloads executable code.
+    $archive = Join-Path $dest 'dxvk-3.2.1.tar.gz'
+    if (!(Test-Path -LiteralPath $archive)) {
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/doitsujin/dxvk/releases/download/v3.2.1/dxvk-3.2.1.tar.gz' -OutFile $archive
+    }
+    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '18798917339c189a6b310f7f72a52fb85bbffc3b2c947b7934b5d271e522405c') {
+        throw 'Unexpected DXVK archive. Check the download before rebuilding.'
+    }
+    & "$env:windir\System32\tar.exe" -xzf $archive 'dxvk-3.2.1/x32/d3d9.dll'
+    if ($LASTEXITCODE) { throw 'DXVK extraction failed.' }
+    $dll = Join-Path $dest 'dxvk-3.2.1\x32\d3d9.dll'
+    if ((Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash -ne 'a55b3977be2d0772acdecab9c8dd77737ca796482cc9153ebd98e4a915bcfa99') {
+        throw 'DXVK runtime integrity check failed.'
+    }
+    $packed = [IO.File]::Create((Join-Path $dest 'dxvk.gz'))
+    try {
+        $gz = New-Object IO.Compression.GZipStream($packed, [IO.Compression.CompressionMode]::Compress)
+        try { $bytes=[IO.File]::ReadAllBytes($dll); $gz.Write($bytes,0,$bytes.Length) } finally { $gz.Dispose() }
+    } finally { $packed.Dispose() }
     & $native $VisualStudio
     if ($LASTEXITCODE) { throw 'Native build failed.' }
     $hashes = Get-Content -LiteralPath "$app\Hashes.cs" -Raw -Encoding utf8
@@ -29,9 +48,9 @@ try {
         "/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\PresentationFramework.dll",
         "/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",
         "/resource:$app\shaders.delta,patch","$app\Core.cs","$app\Edition.cs",'LocalHashes.cs')
-    & $compiler /out:WALL-E-Launcher.exe @common '/resource:TextureBuilder.exe,textureBuilder' "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\GameOptions.cs" "$app\TextureSetup.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
+    & $compiler /out:WALL-E-Launcher.exe @common '/resource:dxvk.gz,dxvk' '/resource:VulkanProbe.exe,probe' '/resource:TextureBuilder.exe,textureBuilder' "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\GameOptions.cs" "$app\TextureSetup.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
     if ($LASTEXITCODE) { throw 'Launcher compilation failed.' }
-    $name = 'WALL-E-Remastered-Setup.exe'
+    $name = 'WALL-E-Vulkan-Preview-Setup.exe'
     & $compiler "/out:$name" @common /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll "/resource:$app\Setup.xaml,Setup.xaml" "/resource:$app\index.dat,maps" "/resource:$app\..\pbr\materials.bgra,atlas" '/resource:bake.dll,bake' '/resource:WalleSoft.dll,renderer' '/resource:WALL-E-Launcher.exe,launcher' "/resource:$PSScriptRoot\docs\PLAYER-GUIDE.md,readme" "$app\Baker.cs" "$app\Install.cs" "$app\Setup.cs"
     if ($LASTEXITCODE) { throw 'Installer compilation failed.' }
     ((Get-FileHash -LiteralPath $name).Hash.ToLowerInvariant()+'  '+$name) | Set-Content -LiteralPath 'SHA256.txt' -Encoding ascii

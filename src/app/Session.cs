@@ -25,7 +25,51 @@ partial class Mod {
             byte[] result=m.ToArray();Need(Hash(result)==p[2],"Ошибка сборки шейдера "+p[0]);return result;
         }
     }
-    static void Snapshot(string file){
+    static void StageDxvk(string destination){
+        const string expected="a55b3977be2d0772acdecab9c8dd77737ca796482cc9153ebd98e4a915bcfa99";
+        using(var packed=Resource("dxvk"))
+        using(var stream=new System.IO.Compression.GZipStream(packed,System.IO.Compression.CompressionMode.Decompress))
+        using(var unpacked=new MemoryStream()){
+            stream.CopyTo(unpacked);
+            var bytes=unpacked.ToArray();
+            Need(Hash(bytes)==expected,"Ошибка проверки DXVK. Выберите DirectX 9 или переустановите экспериментальную версию.");
+            Put(destination,bytes);
+        }
+    }
+    // Called only from the initiating launcher, before requesting elevated file access.
+    // No driver code is loaded in the install or session worker.
+    static bool ProbeVulkan(string config){
+        bool launcher=false,requested=false;
+        foreach(string line in File.ReadAllLines(config)){
+            if(line.StartsWith("["))launcher=line=="[Launcher]";
+            else if(launcher&&line.StartsWith("Vulkan="))requested=line=="Vulkan=1";
+        }
+        if(!requested)return false;
+        string dir=Join(Path.GetDirectoryName(config),"vk-test-"+Guid.NewGuid().ToString("N"));
+        string exe=Join(dir,"VulkanProbe.exe"), session=Join(dir,"Session"), dll=Join(session,"DXVK32.dll");
+        try{
+            Directory.CreateDirectory(dir);Plain(dir);
+            Directory.CreateDirectory(session);Plain(session);
+            StageDxvk(dll);
+            using(var source=Resource("probe"))
+            using(var bytes=new MemoryStream()){
+                source.CopyTo(bytes);Put(exe,bytes.ToArray());
+            }
+            var start=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=dir};
+            using(var probe=Process.Start(start)){
+                if(!probe.WaitForExit(20000)){
+                    probe.Kill();probe.WaitForExit(3000);return false;
+                }
+                return probe.ExitCode==0;
+            }
+        }catch(Exception){return false;}
+        finally{
+            try{File.Delete(exe);File.Delete(dll);Directory.Delete(session);Directory.Delete(dir);}
+            catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+    }
+
+    static void Snapshot(string file,bool passed){
         var settings=new Dictionary<string,string>();
         string section="";
         foreach(string s in File.ReadAllLines(file)){
@@ -41,6 +85,12 @@ partial class Mod {
         };
         section="Graphics";buffer.AppendLine("[Graphics]");
         foreach(string s in new[]{"Shadows","Relief","Lamps","Volume","SSR"})entry(s,0,150);
+        string backend;
+        bool vk=settings.TryGetValue("LauncherVulkan",out backend)&&backend=="1";
+        buffer.AppendLine("VulkanRequested="+(vk?1:0));
+        vk=vk&&passed;
+        if(vk)StageDxvk(InSession("DXVK32.dll"));
+        buffer.AppendLine("Vulkan="+(vk?1:0));
         string profile;
         if(!settings.TryGetValue("LauncherProfile",out profile))profile="1";
         string tier=profile=="0"?"0":profile=="2"||profile=="3"?"2":"1";
@@ -66,15 +116,15 @@ partial class Mod {
         }
         Put(InSession("session.ini"),Encoding.ASCII.GetBytes(buffer.ToString()));
     }
-    static void Prepare(string config){PrepareGame(config,null);}
-    static void PrepareGame(string config,string route){
+    static void Prepare(string config){PrepareGame(config,null,ProbeVulkan(config));}
+    static void PrepareGame(string config,string route,bool passed){
         Validate(Game,true);
         string module=Join(Root,"WalleSoft.dll");
         Verify(module,RendererHash);VerifyBank(Join(Root,"surfaces.bin"));
         Need(!Directory.Exists(Active),"Нажмите «Восстановить файлы».");
         Directory.CreateDirectory(Active);Plain(Active);
         Put(InSession("owner"),Encoding.ASCII.GetBytes(RendererHash));
-        Snapshot(config);
+        Snapshot(config,passed);
         StageRoute(route);
         var patches=Patches();
         foreach(var p in patches){
@@ -121,7 +171,7 @@ partial class Mod {
         foreach(var p in Patches()){
             File.Delete(InSession(p[0]+".new"));File.Delete(InSession(p[0]+".original"));
         }
-        foreach(string n in new[]{"loaded","ready","session.ini","session.ini.0","session.ini.1","temp.dll"})File.Delete(InSession(n));
+        foreach(string n in new[]{"loaded","ready","session.ini","session.ini.0","session.ini.1","temp.dll","DXVK32.dll"})File.Delete(InSession(n));
         Need(Directory.GetFileSystemEntries(Active).Length==1,"Посторонние файлы в папке сеанса. Проверьте "+Active);
         File.Delete(InSession("owner"));Directory.Delete(Active);
     }
@@ -131,7 +181,7 @@ partial class Mod {
         }
         return false;
     }
-    static void Session(bool repair,string token,string file,string route){
+    static void Session(bool repair,string token,string file,string route,bool passed){
         using(var gate=new Mutex(false,@"Local\WALL-E-Remastered-Session-014")){
             bool locked;
             try{locked=gate.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
@@ -142,7 +192,7 @@ partial class Mod {
                 Restore();
                 if(repair)return;
                 try{
-                    Confirm(Game);PrepareGame(file,route);
+                    Confirm(Game);PrepareGame(file,route,passed);
                     Put(InSession("ready"),Encoding.ASCII.GetBytes(token));
                     var timer=Stopwatch.StartNew();
                     while(!Started()){
@@ -169,7 +219,7 @@ partial class Mod {
         try{
             if(child){
                 Need((args.Length==4||args.Length==5)&&String.Equals(Path.GetFullPath(args[3]),Settings,StringComparison.OrdinalIgnoreCase),"Неверные параметры.");
-                Session(args[1]=="restore",args[2],args[3],args.Length==5?args[4]:null);return 0;
+                Session(args[1]=="restore",args[2],args[3],args.Length==5?args[4]:null,args[1]=="play-vulkan");return 0;
             }
             Directory.CreateDirectory(folder);
             bool repair=args[0]=="--restore";
@@ -178,8 +228,9 @@ partial class Mod {
             if(route!=null)DecodeRoute(route);
             Validate(Game,false);
             if(!repair)Confirm(Game);
+            bool passed=!repair&&ProbeVulkan(Settings);
             string key=Guid.NewGuid().ToString("N");
-            var info=new ProcessStartInfo(Join(Root,LauncherName),"--session "+(repair?"restore ":"play ")+key+" \""+Settings+"\""+(route==null?"":" "+route)){UseShellExecute=true,WorkingDirectory=Root,WindowStyle=ProcessWindowStyle.Hidden};
+            var info=new ProcessStartInfo(Join(Root,LauncherName),"--session "+(repair?"restore ":passed?"play-vulkan ":"play ")+key+" \""+Settings+"\""+(route==null?"":" "+route)){UseShellExecute=true,WorkingDirectory=Root,WindowStyle=ProcessWindowStyle.Hidden};
             if(!Writable(Game)||!Writable(Shaders(Game))||!Writable(Root))info.Verb="runas";
             using(var proc=Process.Start(info)){
                 if(!repair)while(!proc.WaitForExit(120)){

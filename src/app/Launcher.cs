@@ -21,7 +21,7 @@ using System.Windows.Shell;
 [assembly: AssemblyTitle("WALL-E Remastered")]
 [assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.23.2.0")]
+[assembly: AssemblyVersion("0.24.0.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
     static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","TextureScale"};
@@ -56,6 +56,13 @@ partial class Launcher {
     readonly DispatcherTimer saver=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(230) };
     readonly DispatcherTimer watch=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(800) };
     int[] custom=(int[])defaults[2].Clone();
+    bool vulkan;
+    void UpdateBackend(){
+        var b=C<Button>("Backend");
+        b.Content=vulkan?"Vulkan  ·  тест":"DirectX 9";
+        b.Foreground=Brush(vulkan?"#FFCC63":"#8FE4F3");
+        b.ToolTip=vulkan?"Включён DXVK. Нажмите для возврата к DirectX 9.":"Нажмите для теста Vulkan через DXVK. Требуется совместимый драйвер.";
+    }
     int profile=2,hero=0;
     bool updating,dirty,waiting,recovering,warning,seenGame,closed;
     Process worker;
@@ -96,6 +103,8 @@ partial class Launcher {
             tabs[i].Checked+=(s,e)=>{if(!updating){Select(i);Changed();}};
         }
         bool ok=LoadSettings();
+        UpdateBackend();
+        C<Button>("Backend").Click+=(s,e)=>{vulkan=!vulkan;UpdateBackend();Changed();};
         Select(profile);
         SetupWorkshop();
         DeveloperSetup();
@@ -186,7 +195,9 @@ partial class Launcher {
                 if(v<(i==9?1:0)||v>(i<6?150:i==9?4:1))return false;
                 next[i]=v;
             }
-            profile=p;ReadWorkshop(data);custom=next;return true;
+            profile=p;ReadWorkshop(data);custom=next;
+            vulkan=data.ContainsKey("LauncherVulkan")&&data["LauncherVulkan"]==1;
+            return true;
         }catch{return false;}
     }
     void WriteSection(StringBuilder sb,string section,int[] values){
@@ -197,7 +208,7 @@ partial class Launcher {
     bool Save(){
         var text=new StringBuilder();
         WriteSection(text,"Graphics",Values());WriteSection(text,"Personal",custom);
-        text.AppendLine("[Launcher]").AppendLine("Profile="+profile);
+        text.AppendLine("[Launcher]").AppendLine("Profile="+profile).AppendLine("Vulkan="+(vulkan?1:0));
         WriteWorkshop(text);
         string temp=settings+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
@@ -227,6 +238,7 @@ partial class Launcher {
         bool pending=Pending();
         C<Button>("Play").IsEnabled=!waiting&&!game&&ready&&!pending;
         C<Button>("TextureInstall").IsEnabled=!waiting&&!game&&!pending&&ready;
+        C<Button>("Backend").IsEnabled=!waiting&&!game&&!pending;
         C<Button>("GameSwitch").IsEnabled=!waiting&&!game&&!pending&&!SetupActive();
         C<Button>("DevStart").IsEnabled=current!=null&&C<Button>("Play").IsEnabled;
         C<TextBlock>("DevStartTitle").Text=game?"В ИГРЕ":waiting?"ПОДОЖДИТЕ…":"ЗАПУСТИТЬ УРОВЕНЬ";

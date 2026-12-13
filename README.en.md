@@ -2,6 +2,16 @@
 
 [Русский](README.md) · **English**
 
+## 0.24.0 · Vulkan Preview
+
+This branch builds on 0.23.2. It lets you try the current mod effects with Vulkan through [DXVK 3.2.1](https://github.com/doitsujin/dxvk/releases/tag/v3.2.1). [Build and test instructions](docs/VULKAN.md)
+
+Click **DirectX 9** at the top of the launcher and start the game. Click **Vulkan · тест** to switch back. The selection persists across quality presets. If the DXVK preflight fails, the launcher selects DirectX 9 for that session. Check the latest `Backend=` entry in `Remastered/render.log` for the selected renderer.
+
+The preview replaces the installed mod. To return to the stable release, remove the preview with its installer and install the stable version. Removing the mod also removes the optional ×4 texture pack.
+
+## Stable release and general instructions
+
 **Unofficial graphics mod for WALL-E (2008) on PC · 0.23.2 Universal**
 
 WALL-E Remastered keeps the original texture artwork and changes how surfaces respond to light. On Earth, lamps bring out the dents in metal panels. Aboard the Axiom, polished floors reflect objects in view. The launcher lets you adjust the graphics, preview stickers on WALL-E and EVE, or jump straight to a chapter.

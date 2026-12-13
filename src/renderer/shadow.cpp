@@ -85,7 +85,23 @@ struct GraphicsApi final:IDirect3D9 {
     }
     #include "api.inc"
 };
+#include "vulkan.hpp"
 extern "C" IDirect3D9* WINAPI Direct3DCreate9(UINT version){
+    wchar_t title[MAX_PATH]={};
+    DWORD n=GetModuleFileNameW(nullptr,title,MAX_PATH);
+    auto* name=n&&n<MAX_PATH?wcsrchr(title,L'\\'):nullptr;
+    bool game=name&&!_wcsicmp(name+1,L"WALL-E.exe");
+    if(game){
+        report("WALL-E renderer PID=%lu",GetCurrentProcessId());
+        prefs.read();
+        bool vk=GetPrivateProfileIntW(L"Graphics",L"Vulkan",0,PREF_PATH)==1;
+        if(vk){
+            if(auto* api=tryVulkan(version))return new GraphicsApi(api);
+        }
+        bool rejected=!vk&&GetPrivateProfileIntW(L"Graphics",L"VulkanRequested",0,PREF_PATH)==1;
+        if(rejected)report("DXVK unavailable: launcher preflight failed");
+        report("Backend=Direct3D9 fallback=%d",int(vk||rejected));
+    }
     static HMODULE systemRuntime=[](){
         wchar_t sys[MAX_PATH]={};
         UINT n=GetSystemDirectoryW(sys,MAX_PATH);
@@ -97,11 +113,6 @@ extern "C" IDirect3D9* WINAPI Direct3DCreate9(UINT version){
     auto create=reinterpret_cast<decltype(&Direct3DCreate9)>(GetProcAddress(systemRuntime,"Direct3DCreate9"));
     if(!create||create==&Direct3DCreate9)return nullptr;
     auto* real=create(version);
-    wchar_t title[MAX_PATH]={};
-    GetModuleFileNameW(nullptr,title,MAX_PATH);
-    auto* name=wcsrchr(title,L'\\');
-    if(!real||!name||_wcsicmp(name+1,L"WALL-E.exe"))return real;
-    report("WALL-E renderer PID=%lu",GetCurrentProcessId());
-    prefs.read();
+    if(!real||!game)return real;
     return new GraphicsApi(real);
 }

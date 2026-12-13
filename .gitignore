@@ -40,3 +40,5 @@
 !/download/WALL-E-HD-Materials.zip
 !/tests/
 !/tests/SharedArchives.cs
+!/tests/VulkanSmoke.cpp
+!/tests/VulkanSmoke.ps1

@@ -53,7 +53,7 @@ partial class Mod {
         string id=Join(target,Marker);
         if(!File.Exists(id))return false;
         string version=File.ReadAllText(id).Trim();
-        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.[012])\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
+        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.[012]|24\.0)\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
     }
     // Only the three unused font slots changed. The header and all
     // drawable texture offsets are identical to the 0.23.0 pack.
@@ -116,7 +116,7 @@ partial class Mod {
                     Put(Join(temp,BindingFile),Encoding.ASCII.GetBytes(ed.Token));
                     Extract("launcher",Join(temp,LauncherName));Extract("renderer",Join(temp,"WalleSoft.dll"));
                     Extract("readme",Join(temp,"README.md"));Verify(Join(temp,"WalleSoft.dll"),RendererHash);
-                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.23.2"));
+                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.24.0"));
                     Bake(game,temp,report);
                     Validate(game,true);
                     Need(Inspect(game).Token==expected,"Во время установки изменился WALL-E.exe.");
