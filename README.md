@@ -6,7 +6,7 @@
 
 > **Создано с помощью ИИ.** Код, шейдеры, интерфейс, инструменты проверки и документацию проекта разрабатывали с участием OpenAI Codex (GPT-6) и Universal Modder. Автор проекта определял направление, выбирал визуальные изменения, проверял сборки и сообщал об ошибках. Подробности приведены [ниже](#участие-ии-и-авторство).
 
-[**Скачать установщик 0.19.1 для Windows x64**](https://github.com/Johnnyfuse/WALL-E-Remastered/raw/refs/heads/main/download/WALL-E-Remastered-Setup.exe) · [SHA-256](download/SHA256.txt) · [Руководство](docs/PLAYER-GUIDE.md) · [Все изменения](CHANGELOG.txt) · [Сборка из исходников](docs/BUILD.md)
+[**Скачать установщик для Windows x64**](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/WALL-E-Remastered-Setup.exe) · [SHA-256](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/SHA256.txt) · [Все релизы](https://github.com/Johnnyfuse/WALL-E-Remastered/releases) · [Руководство](docs/PLAYER-GUIDE.md) · [Все изменения](CHANGELOG.txt) · [Сборка из исходников](docs/BUILD.md)
 
 ## Оригинал и Remastered
 
@@ -54,7 +54,7 @@
 ## Установка
 
 1. Подготовьте Windows 10/11 x64, .NET Framework 4.8, компоненты DirectX 9 для игры и не менее **1 050 МиБ** свободного места. Закройте игру и лаунчер.
-2. Скачайте [WALL-E-Remastered-Setup.exe](download/WALL-E-Remastered-Setup.exe). Установщик и лаунчер не подписаны цифровой подписью. Для сверки файла используйте [контрольную сумму](download/SHA256.txt).
+2. Скачайте [WALL-E-Remastered-Setup.exe](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/WALL-E-Remastered-Setup.exe). Установщик и лаунчер не подписаны цифровой подписью. Для сверки файла используйте [контрольную сумму](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/SHA256.txt).
 3. Проверьте найденную папку. Если нужно, нажмите **«Обзор»** и укажите каталог с `WALL-E.exe` или его родительскую папку. Рядом с каталогом игры должна находиться папка `LibPc_Common\shaders`.
 4. Оставьте галочку создания ярлыка и нажмите **«Установить»**. Дождитесь завершения обработки материалов. Данные мода появятся в папке `Remastered` рядом с `WALL-E.exe`.
 5. Откройте ярлык на рабочем столе либо `Remastered\WALL-E-Launcher.exe`. Выберите профиль и нажмите **«Играть»**. Для перехода сразу к миссии откройте **«Разработчик»**.
