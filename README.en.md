@@ -2,7 +2,7 @@
 
 [Русский](README.md) · **English**
 
-**Unofficial graphics mod for WALL-E (2008) on PC · 0.23.1 Universal**
+**Unofficial graphics mod for WALL-E (2008) on PC · 0.23.2 Universal**
 
 WALL-E Remastered keeps the original texture artwork and changes how surfaces respond to light. On Earth, lamps bring out the dents in metal panels. Aboard the Axiom, polished floors reflect objects in view. The launcher lets you adjust the graphics, preview stickers on WALL-E and EVE, or jump straight to a chapter.
 
@@ -10,9 +10,9 @@ WALL-E Remastered keeps the original texture artwork and changes how surfaces re
 
 [**Download for Windows x64**](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/WALL-E-Remastered-Setup.exe) · [SHA-256](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/SHA256.txt) · [All releases](https://github.com/Johnnyfuse/WALL-E-Remastered/releases) · [Player guide (RU)](docs/PLAYER-GUIDE.md) · [Changelog (RU)](CHANGELOG.txt) · [Build from source (RU)](docs/BUILD.md)
 
-**Steam hotfix · 0.23.1**
+**Steam hotfix · 0.23.2**
 
-If setup stopped at `DATAS\FONTES.DPC`, download the new installer and select the same game folder. Keep your current language and font files. Reinstalling over 0.23.0 preserves a compatible 4× pack.
+If 0.23.1 stopped at `DATAS\SHARED.DPC`, close the old installer and run 0.23.2. Select the folder containing WALL-E.exe. Setup recognizes both the tested stock Steam textures and the earlier localized set. Keep your language and game files. Reinstalling preserves a compatible 4× pack.
 
 ## 4× texture pack and game settings
 

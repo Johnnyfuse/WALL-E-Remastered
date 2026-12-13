@@ -20,6 +20,7 @@ partial class Mod {
     }
     const string Shared=@"DATAS\SHARED.DPC";
     const string SharedPixels="68cfef8b3204c0469514e312db3d1d5e77ff185631cbd9b34dde2f222a770c68";
+    const string SteamPixels="91dfd433fdf212fce3b8ecb4b3b29c16e2eee57c9a2e4dac1ef0f3f1cdbc6335";
     static bool FontArchive(string name){
         return name==@"DATAS\FONTES.DPC"||name==@"DATAS\FONTESN.DPC";
     }
@@ -41,7 +42,7 @@ partial class Mod {
     // SHARED also carries language-specific data. Authenticate the decoded
     // top mip of each required texture in ID order, ignoring unrelated records.
     static SortedDictionary<uint,byte[]> SharedMaps(string path,Dictionary<uint,uint[]> items){
-        const string error="Несовместимые текстуры в DATAS\\SHARED.DPC. Проверьте целостность файлов игры.";
+        const string error="Не удалось прочитать текстуры DATAS\\SHARED.DPC. Проверьте целостность файлов игры.";
         byte[] data;
         using(var stream=File.OpenRead(path))using(var reader=new BinaryReader(stream)){
             Need(stream.Length>=2048&&stream.Length<=8*1024*1024,error);
@@ -59,7 +60,10 @@ partial class Mod {
         }catch(InvalidDataException){throw new InvalidDataException(error);}
         using(var pixels=new MemoryStream()){
             foreach(byte[] bytes in result.Values)pixels.Write(bytes,0,bytes.Length);
-            Need(result.Count==items.Count&&Hash(pixels.ToArray())==SharedPixels,error);
+            Need(result.Count==items.Count,error);
+            string digest=Hash(pixels.ToArray());
+            Need(digest==SharedPixels||digest==SteamPixels,
+                "Неизвестный набор текстур DATAS\\SHARED.DPC ("+digest.Substring(0,12)+"). Сообщите код и язык игры автору мода.");
         }
         return result;
     }
@@ -85,6 +89,10 @@ partial class Mod {
             var rebuild=(Rebuild)Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib,"rebuild"),typeof(Rebuild));
             const long maps=1018489728;
             var kinds=new SortedDictionary<uint,byte>();
+            // Keep offsets, material presets and sorted class indices stable.
+            // Only verified SHARED variants may supply alternate texture IDs.
+            using(var overrides=new MemoryStream())
+            using(var records=new BinaryWriter(overrides))
             using(var index=new BinaryReader(Resource("maps")))
             using(var output=new FileStream(bank,FileMode.CreateNew,FileAccess.Write,FileShare.None,131072)){
                 int total=0,last=-1,colours=0;
@@ -102,9 +110,17 @@ partial class Mod {
                         var item=items[id];int dim=(int)item[1],fmt=(int)item[2];
                         int pixels=dim*dim;
                         byte[] dst=new byte[pixels*8];
-                        Need(Fnv(src)==item[0],"Изменена текстура в "+name);
-                        int kind=generate(src,dim,fmt,item[0],dst,new float[8]);
-                        Need(kind>=0&&Fnv(dst)==item[4],"Не удалось построить карты материала для "+name);
+                        uint input=Fnv(src);
+                        bool alternate=name==Shared&&input!=item[0];
+                        Need(alternate||input==item[0],"Изменена текстура в "+name);
+                        float[] controls=new float[8];
+                        int kind=generate(src,dim,fmt,item[0],dst,controls);
+                        uint check=Fnv(dst);
+                        Need(kind>=0&&(alternate||check==item[4]),"Не удалось построить карты материала для "+name);
+                        if(alternate){
+                            records.Write(input);records.Write(item[0]);records.Write(check);
+                            foreach(float value in controls)records.Write(value);
+                        }
                         kinds.Add(item[0],(byte)(kind%10));
                         if(output.Position!=item[3])output.Position=item[3];
                         output.Write(dst,0,dst.Length);
@@ -134,8 +150,14 @@ partial class Mod {
                 using(var atlas=Resource("atlas"))atlas.CopyTo(output);
                 foreach(byte kind in kinds.Values)output.WriteByte(kind);
                 Need(output.Length==maps+maps/2+512*512*4+4131,"Неполный атлас материалов.");
+                records.Flush();
+                if(overrides.Length!=0){
+                    Need(overrides.Length==83*44,"Неполная таблица текстур Steam.");
+                    output.Write(Encoding.ASCII.GetBytes("SHR2"),0,4);
+                    overrides.Position=0;overrides.CopyTo(output);
+                }
             }
         } finally{FreeLibrary(lib);File.Delete(file);}
-        report(91,"Проверяем 4 128 комплектов карт");Verify(bank,BankHash);
+        report(91,"Проверяем 4 128 комплектов карт");VerifyBank(bank);
     }
 }

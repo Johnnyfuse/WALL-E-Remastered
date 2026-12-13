@@ -6,6 +6,11 @@
     bool hdOff=false,anisotropic=false;
     DWORD aniso=1,hdLimit=0,hdScale=2,hdMax=0;
     IDirect3DTexture9* atlas=nullptr;
+    static constexpr long sharedTableOffset=1528787299L;
+    static bool sharedSlot(const SurfaceInfo& s){
+        return s.offset>=496549888u&&s.offset<500430848u;
+    }
+    bool steamShared=false,packMatches=true;
     BYTE kinds[sizeof(bank)/sizeof(bank[0])]={};
 #ifdef SURFACE_PATH
     FILE* resident=nullptr;
@@ -16,11 +21,14 @@
            _fseeki64(resident,0,SEEK_END)||_ftelli64(resident)!=8147917840LL){
             fclose(resident);resident=nullptr;return;
         }
-        report("HD pack 4x ready");
+        // Earlier packs have zero in this reserved byte. If the game
+        // language changed, reconstruct only SHARED from the current bank.
+        packMatches=header[15]==(steamShared?1:0);
+        report("HD pack 4x ready, shared match=%d",packMatches);
     }
     bool fromPack(Material& m,UINT N,unsigned cost){
         const auto* info=locate(m.hdId);
-        if(!resident||!info||_fseeki64(resident,16+8LL*info->offset,SEEK_SET))return false;
+        if(!resident||!info||(!packMatches&&sharedSlot(*info))||_fseeki64(resident,16+8LL*info->offset,SEEK_SET))return false;
         IDirect3DTexture9* tex=nullptr;
         if(d->CreateTexture(N,N,0,D3DUSAGE_AUTOGENMIPMAP,D3DFMT_A8R8G8B8,D3DPOOL_MANAGED,&tex,nullptr)!=D3D_OK){
             drop(tex);return false;
@@ -42,6 +50,8 @@
         std::vector<DWORD> texels(512*512);
         if(fread(texels.data(),4,texels.size(),file)!=texels.size()||
            fread(kinds,1,sizeof(kinds),file)!=sizeof(kinds))return false;
+        char magic[4];
+        steamShared=fread(magic,1,4,file)==4&&!memcmp(magic,"SHR2",4);
         if(FAILED(d->CreateTexture(512,512,1,0,D3DFMT_A8R8G8B8,D3DPOOL_MANAGED,&atlas,nullptr)))return false;
         D3DLOCKED_RECT lock={};
         if(FAILED(atlas->LockRect(0,&lock,nullptr,0)))return false;

@@ -38,3 +38,5 @@
 
 !/src/pbr/materials.bgra
 !/download/WALL-E-HD-Materials.zip
+!/tests/
+!/tests/SharedArchives.cs

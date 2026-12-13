@@ -46,7 +46,7 @@ struct Relief {
     explicit Relief(Device* device):d(device){}
     ~Relief(){reset();}
     void reset(){
-        if(file){fclose(file);file=nullptr;}bytesUsed=0;tick=0;
+        if(file){fclose(file);file=nullptr;}bytesUsed=0;tick=0;sharedVariants.clear();
         for(auto& it:cache){retire(it.second);drop(it.second.tex);drop(it.second.orm);}
         for(auto& it:types)it.first->Release();
         coarse.reset();deep.reset();resetHD();drop(grain);cache.clear();types.clear();for(auto& p:programs)drop(p);

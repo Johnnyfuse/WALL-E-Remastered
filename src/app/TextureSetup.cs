@@ -18,7 +18,7 @@ partial class Launcher {
     }
     static void BuildTextures(string folder,string partial){
         string source=Path.Combine(folder,"surfaces.bin");
-        Mod.Verify(source,Mod.BankHash);
+        Mod.VerifyBank(source);
         if(new DriveInfo(Path.GetPathRoot(folder)).AvailableFreeSpace<TextureBytes+67108864L)
             throw new IOException("Недостаточно места. Освободи 7,7 ГиБ на диске с игрой.");
         string temp=Path.Combine(Path.GetTempPath(),"Walle-"+Guid.NewGuid().ToString("N"));

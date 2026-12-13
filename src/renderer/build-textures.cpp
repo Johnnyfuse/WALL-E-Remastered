@@ -33,7 +33,8 @@ int wmain(int argc,wchar_t** argv){
  HD h={d};if(_wfopen_s(&h.file,argv[1],L"rb")||!h.initHD())return 3;
  FILE* dst=nullptr;
  if(_wfopen_s(&dst,argv[2],L"wbx"))return 9;
- const char signature[16]="WALLE-RGB4-023";
+ char signature[16]="WALLE-RGB4-023";
+ signature[15]=h.steamShared?1:0;
  if(fwrite(signature,1,16,dst)!=16)return 6;
  vector<SurfaceInfo> order(begin(bank),end(bank));
  sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.offset<b.offset;});

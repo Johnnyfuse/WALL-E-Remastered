@@ -70,7 +70,7 @@ partial class Mod {
     static void PrepareGame(string config,string route){
         Validate(Game,true);
         string module=Join(Root,"WalleSoft.dll");
-        Verify(module,RendererHash);Verify(Join(Root,"surfaces.bin"),BankHash);
+        Verify(module,RendererHash);VerifyBank(Join(Root,"surfaces.bin"));
         Need(!Directory.Exists(Active),"Нажмите «Восстановить файлы».");
         Directory.CreateDirectory(Active);Plain(Active);
         Put(InSession("owner"),Encoding.ASCII.GetBytes(RendererHash));

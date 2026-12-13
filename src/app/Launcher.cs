@@ -21,7 +21,7 @@ using System.Windows.Shell;
 [assembly: AssemblyTitle("WALL-E Remastered")]
 [assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.23.1.0")]
+[assembly: AssemblyVersion("0.23.2.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
     static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","TextureScale"};

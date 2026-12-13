@@ -19,6 +19,11 @@ partial class Mod {
     internal static void Verify(string p,string hash){
         Plain(p); Need(File.Exists(p)&&HashFile(p)==hash,"Файл отсутствует или отличается от поддерживаемой версии игры. Проверьте "+p);
     }
+    internal static void VerifyBank(string file){
+        Plain(file);
+        string digest=HashFile(file);
+        Need(digest==BankHash||digest==SteamBankHash,"Ошибка проверки surfaces.bin. Переустановите мод для своей версии игры.");
+    }
     internal static bool Running(string name){var list=Process.GetProcessesByName(name);foreach(var p in list)p.Dispose();return list.Length!=0;}
     internal static string Shaders(string game){return Join(Directory.GetParent(game).FullName,@"LIBPC_Common\shaders");}
     internal static Stream Resource(string key){return Assembly.GetExecutingAssembly().GetManifestResourceStream(key);}
