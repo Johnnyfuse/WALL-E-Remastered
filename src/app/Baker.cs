@@ -18,13 +18,60 @@ partial class Mod {
     internal static void Extract(string key,string file){
         using(var s=Resource(key))using(var f=new FileStream(file,FileMode.CreateNew,FileAccess.Write)){s.CopyTo(f);f.Flush(true);}
     }
+    const string Shared=@"DATAS\SHARED.DPC";
+    const string SharedPixels="68cfef8b3204c0469514e312db3d1d5e77ff185631cbd9b34dde2f222a770c68";
+    static bool FontArchive(string name){
+        return name==@"DATAS\FONTES.DPC"||name==@"DATAS\FONTESN.DPC";
+    }
+    static Dictionary<uint,uint[]> MapItems(BinaryReader r){
+        int count=r.ReadInt32();
+        var items=new Dictionary<uint,uint[]>();
+        for(int i=0;i<count;i++){
+            var id=r.ReadUInt32();
+            items.Add(id,new uint[]{r.ReadUInt32(),r.ReadUInt32(),r.ReadUInt32(),r.ReadUInt32(),r.ReadUInt32()});
+        }
+        return items;
+    }
+    static string ArchivePath(string game,string name){
+        string path=Join(game,name);
+        Plain(Path.GetDirectoryName(path));Plain(path);
+        Need(File.Exists(path),"В игре отсутствует "+name+". Проверьте целостность файлов игры.");
+        return path;
+    }
+    // SHARED also carries language-specific data. Authenticate the decoded
+    // top mip of each required texture in ID order, ignoring unrelated records.
+    static SortedDictionary<uint,byte[]> SharedMaps(string path,Dictionary<uint,uint[]> items){
+        const string error="Несовместимые текстуры в DATAS\\SHARED.DPC. Проверьте целостность файлов игры.";
+        byte[] data;
+        using(var stream=File.OpenRead(path))using(var reader=new BinaryReader(stream)){
+            Need(stream.Length>=2048&&stream.Length<=8*1024*1024,error);
+            data=reader.ReadBytes((int)stream.Length);
+        }
+        var result=new SortedDictionary<uint,byte[]>();
+        try{
+            ReadDpc(data,(kind,id)=>kind==0x57b1f99e&&items.ContainsKey(id),(id,bytes)=>{
+                var item=items[id];
+                int pixels=(int)(item[1]*item[1]),size=item[2]==1?pixels/2:pixels;
+                Need(!result.ContainsKey(id)&&bytes.Length>=145+size,error);
+                var rgb=new byte[size];Buffer.BlockCopy(bytes,145,rgb,0,size);
+                result.Add(id,rgb);
+            },65536);
+        }catch(InvalidDataException){throw new InvalidDataException(error);}
+        using(var pixels=new MemoryStream()){
+            foreach(byte[] bytes in result.Values)pixels.Write(bytes,0,bytes.Length);
+            Need(result.Count==items.Count&&Hash(pixels.ToArray())==SharedPixels,error);
+        }
+        return result;
+    }
     internal static void CheckArchives(string game){
         using(var r=new BinaryReader(Resource("maps"))){
             while(r.BaseStream.Position<r.BaseStream.Length){
                 var name=Str(r);var hash=Str(r);
-                var path=Join(game,name);Plain(Path.GetDirectoryName(path));Plain(path);
-                Need(File.Exists(path)&&HashFile(path)==hash,"Для этой версии мода нужен исходный архив "+name+". Архив отсутствует или отличается.");
-                r.BaseStream.Seek(24L*r.ReadInt32(),SeekOrigin.Current);
+                var items=MapItems(r);
+                if(FontArchive(name))continue;
+                var path=ArchivePath(game,name);
+                if(name==Shared)SharedMaps(path,items);
+                else Need(HashFile(path)==hash,"Архив "+name+" отличается от поддерживаемой версии. Проверьте целостность файлов игры.");
             }
         }
     }
@@ -43,19 +90,21 @@ partial class Mod {
                 int total=0,last=-1,colours=0;
                 while(index.BaseStream.Position<index.BaseStream.Length){
                     string name=Str(index),hash=Str(index);
-                    int count=index.ReadInt32();
-                    var items=new Dictionary<uint,uint[]>();
-                    for(int i=0;i<count;i++){
-                        var id=index.ReadUInt32();
-                        items.Add(id,new uint[]{index.ReadUInt32(),index.ReadUInt32(),index.ReadUInt32(),index.ReadUInt32(),index.ReadUInt32()});
+                    var items=MapItems(index);
+                    if(FontArchive(name)){
+                        // Leave sparse zero ranges in both planes. Keep the old
+                        // sorted class table and x4 cache offsets stable.
+                        foreach(var slot in items.Values)kinds.Add(slot[0],255);
+                        continue;
                     }
-                    ReadDpc(Archive(Join(game,name),hash),(kind,id)=>kind==0x57b1f99e&&items.ContainsKey(id),(id,a)=>{
+                    var path=ArchivePath(game,name);
+                    Action<uint,byte[]> bake=(id,src)=>{
                         var item=items[id];int dim=(int)item[1],fmt=(int)item[2];
                         int pixels=dim*dim;
-                        byte[] src=new byte[fmt==1?pixels/2:fmt==5?pixels:fmt==16?pixels*2:pixels*4],dst=new byte[pixels*8];
-                        Buffer.BlockCopy(a,fmt==1||fmt==5?145:fmt==16?17:16,src,0,src.Length);
+                        byte[] dst=new byte[pixels*8];
+                        Need(Fnv(src)==item[0],"Изменена текстура в "+name);
                         int kind=generate(src,dim,fmt,item[0],dst,new float[8]);
-                        Need(Fnv(src)==item[0]&&kind>=0&&Fnv(dst)==item[4],"Не удалось построить карты материала для "+name);
+                        Need(kind>=0&&Fnv(dst)==item[4],"Не удалось построить карты материала для "+name);
                         kinds.Add(item[0],(byte)(kind%10));
                         if(output.Position!=item[3])output.Position=item[3];
                         output.Write(dst,0,dst.Length);
@@ -67,16 +116,26 @@ partial class Mod {
                         output.Position=maps+item[3]/2;
                         output.Write(rgb,0,rgb.Length);
                         total++;
-                        if(step>last){report(6+step,"Цвет, рельеф и PBR   ·   "+total+" / 4131");last=step;}
-                    });
+                        if(step>last){report(6+step,"Цвет, рельеф и PBR   ·   "+total+" / 4128");last=step;}
+                    };
+                    if(name==Shared){
+                        foreach(var pair in SharedMaps(path,items))bake(pair.Key,pair.Value);
+                    }else{
+                        ReadDpc(Archive(path,hash),(kind,id)=>kind==0x57b1f99e&&items.ContainsKey(id),(id,data)=>{
+                            var item=items[id];int dim=(int)item[1],fmt=(int)item[2],pixels=dim*dim;
+                            byte[] src=new byte[fmt==1?pixels/2:fmt==5?pixels:fmt==16?pixels*2:pixels*4];
+                            Buffer.BlockCopy(data,fmt==1||fmt==5?145:fmt==16?17:16,src,0,src.Length);
+                            bake(id,src);
+                        });
+                    }
                 }
-                Need(total==4131&&colours==3859&&output.Length==maps+maps/2,"Неполный набор карт.");
+                Need(total==4128&&kinds.Count==4131&&colours==3859&&output.Length==maps+maps/2,"Неполный набор карт.");
                 output.Position=output.Length;
                 using(var atlas=Resource("atlas"))atlas.CopyTo(output);
                 foreach(byte kind in kinds.Values)output.WriteByte(kind);
                 Need(output.Length==maps+maps/2+512*512*4+4131,"Неполный атлас материалов.");
             }
         } finally{FreeLibrary(lib);File.Delete(file);}
-        report(91,"Проверяем 4 131 комплект карт");Verify(bank,BankHash);
+        report(91,"Проверяем 4 128 комплектов карт");Verify(bank,BankHash);
     }
 }

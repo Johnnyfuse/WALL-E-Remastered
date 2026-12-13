@@ -30,15 +30,20 @@ int wmain(int argc,wchar_t** argv){
  D3DPRESENT_PARAMETERS pp={};pp.Windowed=1;pp.SwapEffect=D3DSWAPEFFECT_DISCARD;pp.hDeviceWindow=window;pp.BackBufferWidth=64;pp.BackBufferHeight=64;pp.EnableAutoDepthStencil=1;pp.AutoDepthStencilFormat=D3DFMT_D16;
  Device* d=nullptr;
  if(FAILED(api->CreateDevice(0,D3DDEVTYPE_HAL,window,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,&d)))return 2;
- HD h={d};h.file=_wfopen(argv[1],L"rb");if(!h.initHD())return 3;
- auto dst=_wfopen(argv[2],L"wbx");
- if(!dst)return 9;
+ HD h={d};if(_wfopen_s(&h.file,argv[1],L"rb")||!h.initHD())return 3;
+ FILE* dst=nullptr;
+ if(_wfopen_s(&dst,argv[2],L"wbx"))return 9;
  const char signature[16]="WALLE-RGB4-023";
  if(fwrite(signature,1,16,dst)!=16)return 6;
  vector<SurfaceInfo> order(begin(bank),end(bank));
  sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.offset<b.offset;});
  for(const auto& b:order){
     if(_ftelli64(dst)!=16+8LL*b.offset)return 7;
+    // Reserved font slots in the 0.23 cache layout have no texture data.
+    if(h.kinds[HD::locate(b.id)-bank]==255){
+        if(_fseeki64(dst,64LL*b.dim*b.dim,SEEK_CUR))return 7;
+        continue;
+    }
     HD::Material m={};m.hdId=b.id;m.hdDim=b.dim;
     d->SetSamplerState(0,D3DSAMP_ADDRESSU,D3DTADDRESS_WRAP);
     d->SetSamplerState(0,D3DSAMP_ADDRESSV,D3DTADDRESS_WRAP);

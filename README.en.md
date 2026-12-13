@@ -2,7 +2,7 @@
 
 [Русский](README.md) · **English**
 
-**Unofficial graphics mod for WALL-E (2008) on PC · 0.23.0 Universal**
+**Unofficial graphics mod for WALL-E (2008) on PC · 0.23.1 Universal**
 
 WALL-E Remastered keeps the original texture artwork and changes how surfaces respond to light. On Earth, lamps bring out the dents in metal panels. Aboard the Axiom, polished floors reflect objects in view. The launcher lets you adjust the graphics, preview stickers on WALL-E and EVE, or jump straight to a chapter.
 
@@ -10,9 +10,13 @@ WALL-E Remastered keeps the original texture artwork and changes how surfaces re
 
 [**Download for Windows x64**](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/WALL-E-Remastered-Setup.exe) · [SHA-256](https://github.com/Johnnyfuse/WALL-E-Remastered/releases/latest/download/SHA256.txt) · [All releases](https://github.com/Johnnyfuse/WALL-E-Remastered/releases) · [Player guide (RU)](docs/PLAYER-GUIDE.md) · [Changelog (RU)](CHANGELOG.txt) · [Build from source (RU)](docs/BUILD.md)
 
+**Steam hotfix · 0.23.1**
+
+If setup stopped at `DATAS\FONTES.DPC`, download the new installer and select the same game folder. Keep your current language and font files. Reinstalling over 0.23.0 preserves a compatible 4× pack.
+
 ## 4× texture pack and game settings
 
-In the launcher, click **Установить пакет ×4** (Install 4× pack). This offline step needs another 7.7 GiB. The launcher builds 4,131 maps from your installed game. Four AI-generated detail textures add surface variation to 3,859 eligible maps. The game keeps the original 272 utility maps. Without the pack, the renderer reconstructs surfaces on demand.
+In the launcher, click **Установить пакет ×4** (Install 4× pack). This offline step needs another 7.7 GiB. The launcher builds 4,128 maps from your installed game. Four AI-generated detail textures add surface variation to 3,859 eligible maps. The game uses its own utility maps and fonts. Without the pack, the renderer reconstructs surfaces on demand.
 
 [Download the four DDS detail textures](download/WALL-E-HD-Materials.zip) · The installer already includes them. **Настройки игры** (Game settings) provides adapter, resolution, anti-aliasing, texture quality, filtering, anisotropy and keyboard bindings for both players. Use the original GameSetup for language and controllers if available.
 
@@ -38,7 +42,7 @@ The original Steam release is on the left and the mod is on the right. Click a s
 | Feature | What you’ll see |
 | --- | --- |
 | Lighting and shadows | Contact-hardening shadows (PCSS), shadow maps for up to two lamps at once, ambient occlusion (GTAO or SSAO), volumetric lighting, and light from the ten nearest lamps. |
-| Surface detail and materials | The installer generates 4,131 sets of material maps from the original textures. These control surface relief, gloss, roughness, metallic appearance, and glow. |
+| Surface detail and materials | The installer generates 4,128 sets of material maps from the original textures. These control surface relief, gloss, roughness, metallic appearance, and glow. |
 | Screen-space reflections (SSR) | Reflective surfaces show objects visible on screen. On the Axiom, the mod hides two types of simulated reflections when SSR renders successfully. |
 | Screen-space global illumination (SSGI) | Light bouncing off a surface casts some of its color onto nearby objects. Stabilization reduces flicker in indirect lighting and reflections as you move. |
 | Texture scale | Economy 1×, Balanced 2×, Full 4×. Custom supports all four options including 3×. |

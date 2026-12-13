@@ -42,7 +42,7 @@ partial class Launcher {
             if(waiting||buildingTextures||GameRunning()||Pending())return;
             bool remove=File.Exists(PackPath);
             string prompt=remove?"Удалить локальный пакет ×4 и освободить 7,6 ГиБ? Текстуры продолжат создаваться по мере загрузки.":
-                "Собрать 4 131 текстуру ×4 из файлов игры и материалов из комплекта мода? Нужно 7,7 ГиБ свободного места. Масштаб переключится на ×4. Интернет не требуется.";
+                "Собрать 4 128 текстур ×4 из файлов игры и материалов из комплекта мода? Нужно 7,7 ГиБ свободного места. Масштаб переключится на ×4. Интернет не требуется.";
             if(MessageBox.Show(w,prompt,"Пакет текстур",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
             string partial=PackPath+"."+Guid.NewGuid().ToString("N")+".tmp";
             var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};

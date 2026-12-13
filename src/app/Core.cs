@@ -49,35 +49,49 @@ partial class Mod {
     }
     internal static int I(byte[] a,int i){return BitConverter.ToInt32(a,i);}
     internal static uint U(byte[] a,int i){return BitConverter.ToUInt32(a,i);}
-    internal static void ReadDpc(byte[] a,Func<uint,uint,bool> select,Action<uint,byte[]> found){
+    internal static void ReadDpc(byte[] a,Func<uint,uint,bool> select,Action<uint,byte[]> found,int limit=32*1024*1024){
+        const string error="Неверная структура игрового архива.";
+        Need(a.Length>=2048&&I(a,260)>=0&&I(a,260)<=(2048-288)/24,error);
         int start=2048;
         for(int block=0;block<I(a,260);block++){
-            int row=288+block*24,pos=start;
+            int row=288+block*24,pos=start,len=I(a,row+4);
+            Need(len>=0&&len<=a.Length-start&&I(a,row)>=0&&I(a,row)<=len/24,error);
+            int end=start+len;
             for(int n=0;n<I(a,row);n++){
+                Need(pos<=end-24,error);
+                int record=I(a,pos);
+                Need(record>=0&&record<=end-pos-24,error);
                 uint id=U(a,pos+20);
                 if(select(U(a,pos+16),id)){
-                    int source=pos+24+I(a,pos+4),size=I(a,pos+8),packed=I(a,pos+12);
+                    int meta=I(a,pos+4),size=I(a,pos+8),packed=I(a,pos+12);
+                    Need(meta>=0&&meta<=record&&size>=0&&size<=limit&&packed>=0,error);
+                    Need(packed==0?size<=record-meta:packed>=8&&packed<=record-meta,error);
+                    int source=pos+24+meta;
                     var bytes=new byte[size];
                     if(packed==0)Buffer.BlockCopy(a,source,bytes,0,size);
                     else{
-                        int i=source+8,j=0;
+                        int i=source+8,j=0,stop=source+packed;
                         while(j<size){
+                            Need(i<=stop-4,error);
                             uint bits=0;for(int k=0;k<4;k++)bits=(bits<<8)|a[i++];
                             int width=14-(int)(bits&3);
                             for(int k=0;k<30&&j<size;k++,bits<<=1){
+                                Need(i<stop,error);
                                 if((bits&0x80000000u)==0){bytes[j++]=a[i++];continue;}
+                                Need(i<=stop-2,error);
                                 int word=(a[i++]<<8)|a[i++],back=(word&((1<<width)-1))+1;
                                 int count=3+(word>>width);
+                                Need(back<=j&&count<=size-j,error);
                                 for(int b=0;b<count;b++,j++)bytes[j]=bytes[j-back];
                             }
                         }
-                        Need(i==source+packed,"Ошибка распаковки архива.");
+                        Need(i==stop,error);
                     }
                     found(id,bytes);
                 }
-                pos+=24+I(a,pos);
+                pos+=24+record;
             }
-            start+=I(a,row+4);
+            start=end;
         }
     }
 }
