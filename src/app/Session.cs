@@ -22,7 +22,7 @@ partial class Mod {
                     byte[] raw=Convert.FromBase64String(op.Substring(1));m.Write(raw,0,raw.Length);
                 }
             }
-            byte[] result=m.ToArray();Need(Hash(result)==p[2],"Ошибка сборки шейдера "+p[0]);return result;
+            byte[] result=m.ToArray();Need(Hash(result)==p[2],Ui.T("Ошибка сборки шейдера ")+p[0]);return result;
         }
     }
     static void Snapshot(string file){
@@ -36,7 +36,7 @@ partial class Mod {
         var buffer=new StringBuilder();
         Func<string,int,int,int> entry=(key,min,max)=>{
             int v=int.Parse(settings[section+key],CultureInfo.InvariantCulture);
-            Need(v>=min&&v<=max,"Некорректный параметр "+key);
+            Need(v>=min&&v<=max,Ui.T("Некорректный параметр ")+key);
             buffer.AppendLine(key+"="+v);return v;
         };
         section="Graphics";buffer.AppendLine("[Graphics]");
@@ -59,7 +59,7 @@ partial class Mod {
         section="Workshop";buffer.AppendLine("[Workshop]");
         for(int j=0;j<2;j++){
             if(entry("Decal"+j,0,6)==6){
-                var raw=Convert.FromBase64String(settings["ArtImage"+j]);Need(raw.Length==65536,"Неверный PNG");
+                var raw=Convert.FromBase64String(settings["ArtImage"+j]);Need(raw.Length==65536,Ui.T("Неверный PNG"));
                 Put(InSession("session.ini."+j),raw);
             }
             entry("Size"+j,50,120);entry("Back"+j,0,1);
@@ -71,7 +71,7 @@ partial class Mod {
         Validate(Game,true);
         string module=Join(Root,"WalleSoft.dll");
         Verify(module,RendererHash);VerifyBank(Join(Root,"surfaces.bin"));
-        Need(!Directory.Exists(Active),"Нажмите «Восстановить файлы».");
+        Need(!Directory.Exists(Active),Ui.T("Нажмите «Восстановить файлы»."));
         Directory.CreateDirectory(Active);Plain(Active);
         Put(InSession("owner"),Encoding.ASCII.GetBytes(RendererHash));
         Snapshot(config);
@@ -97,8 +97,8 @@ partial class Mod {
         if(!Directory.Exists(Active))return;
         Plain(Active);
         if(!Directory.EnumerateFileSystemEntries(Active).Any()){Directory.Delete(Active);return;}
-        Need(File.ReadAllText(InSession("owner"))==RendererHash,"Неизвестный сеанс восстановления.");
-        Need(!Running("WALL-E"),"Закройте WALL-E перед восстановлением.");
+        Need(File.ReadAllText(InSession("owner"))==RendererHash,Ui.T("Неизвестный сеанс восстановления."));
+        Need(!Running("WALL-E"),Ui.T("Закройте WALL-E перед восстановлением."));
         if(File.Exists(Proxy)&&!File.Exists(InSession("temp.dll"))){
             // The loaded marker or a full set of local backups must exist.
             bool moved=File.Exists(InSession("loaded"))||Patches().All(p=>File.Exists(InSession(p[0]+".original"))&&!File.Exists(InSession(p[0]+".new")));
@@ -122,7 +122,7 @@ partial class Mod {
             File.Delete(InSession(p[0]+".new"));File.Delete(InSession(p[0]+".original"));
         }
         foreach(string n in new[]{"loaded","ready","session.ini","session.ini.0","session.ini.1","temp.dll"})File.Delete(InSession(n));
-        Need(Directory.GetFileSystemEntries(Active).Length==1,"Посторонние файлы в папке сеанса. Проверьте "+Active);
+        Need(Directory.GetFileSystemEntries(Active).Length==1,Ui.T("Посторонние файлы в папке сеанса. Проверьте ")+Active);
         File.Delete(InSession("owner"));Directory.Delete(Active);
     }
     static bool Started(){
@@ -135,7 +135,7 @@ partial class Mod {
         using(var gate=new Mutex(false,@"Local\WALL-E-Remastered-Session-014")){
             bool locked;
             try{locked=gate.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
-            Need(locked,"Дождитесь завершения другого сеанса.");
+            Need(locked,Ui.T("Дождитесь завершения другого сеанса."));
             try{
                 Validate(Game,false);
                 Plain(Root);Plain(Shaders(Game));
@@ -146,7 +146,7 @@ partial class Mod {
                     Put(InSession("ready"),Encoding.ASCII.GetBytes(token));
                     var timer=Stopwatch.StartNew();
                     while(!Started()){
-                        Need(timer.Elapsed.TotalSeconds<85,"Игра не открылась из выбранной папки. Проверьте исходную установку и способ запуска игры.");
+                        Need(timer.Elapsed.TotalSeconds<85,Ui.T("Игра не открылась из выбранной папки. Проверьте исходную установку и способ запуска игры."));
                         Thread.Sleep(250);
                     }
                 }finally{
@@ -168,13 +168,13 @@ partial class Mod {
         string log=Join(folder,"session-status.log");
         try{
             if(child){
-                Need((args.Length==4||args.Length==5)&&String.Equals(Path.GetFullPath(args[3]),Settings,StringComparison.OrdinalIgnoreCase),"Неверные параметры.");
+                Need((args.Length==4||args.Length==5)&&String.Equals(Path.GetFullPath(args[3]),Settings,StringComparison.OrdinalIgnoreCase),Ui.T("Неверные параметры."));
                 Session(args[1]=="restore",args[2],args[3],args.Length==5?args[4]:null);return 0;
             }
             Directory.CreateDirectory(folder);
             bool repair=args[0]=="--restore";
             string route=args[0]=="--level"&&args.Length==2?args[1]:null;
-            Need(repair||args[0]=="--play"||route!=null,"Неверная команда.");
+            Need(repair||args[0]=="--play"||route!=null,Ui.T("Неверная команда."));
             if(route!=null)DecodeRoute(route);
             Validate(Game,false);
             if(!repair)Confirm(Game);
@@ -187,7 +187,7 @@ partial class Mod {
                     try{ready=File.ReadAllText(InSession("ready"))==key;}catch(IOException){}
                     if(ready){
                         using(var gameProcess=Process.Start(StartTarget(Game))){
-                            Need(gameProcess!=null||Bound(Game).Steam,"Не удалось запустить WALL-E.exe.");
+                            Need(gameProcess!=null||Bound(Game).Steam,Ui.T("Не удалось запустить WALL-E.exe."));
                         }
                         break;
                     }

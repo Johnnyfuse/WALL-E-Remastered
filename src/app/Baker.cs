@@ -36,13 +36,13 @@ partial class Mod {
     static string ArchivePath(string game,string name){
         string path=Join(game,name);
         Plain(Path.GetDirectoryName(path));Plain(path);
-        Need(File.Exists(path),"В игре отсутствует "+name+". Проверьте целостность файлов игры.");
+        Need(File.Exists(path),Ui.T("В игре отсутствует ")+name+Ui.T(". Проверьте целостность файлов игры."));
         return path;
     }
     // SHARED also carries language-specific data. Authenticate the decoded
     // top mip of each required texture in ID order, ignoring unrelated records.
     static SortedDictionary<uint,byte[]> SharedMaps(string path,Dictionary<uint,uint[]> items){
-        const string error="Не удалось прочитать текстуры DATAS\\SHARED.DPC. Проверьте целостность файлов игры.";
+        string error=Ui.T("Не удалось прочитать текстуры DATAS\\SHARED.DPC. Проверьте целостность файлов игры.");
         byte[] data;
         using(var stream=File.OpenRead(path))using(var reader=new BinaryReader(stream)){
             Need(stream.Length>=2048&&stream.Length<=8*1024*1024,error);
@@ -63,7 +63,7 @@ partial class Mod {
             Need(result.Count==items.Count,error);
             string digest=Hash(pixels.ToArray());
             Need(digest==SharedPixels||digest==SteamPixels,
-                "Неизвестный набор текстур DATAS\\SHARED.DPC ("+digest.Substring(0,12)+"). Сообщите код и язык игры автору мода.");
+                Ui.T("Неизвестный набор текстур DATAS\\SHARED.DPC (")+digest.Substring(0,12)+Ui.T("). Сообщите код и язык игры автору мода."));
         }
         return result;
     }
@@ -75,7 +75,7 @@ partial class Mod {
                 if(FontArchive(name))continue;
                 var path=ArchivePath(game,name);
                 if(name==Shared)SharedMaps(path,items);
-                else Need(HashFile(path)==hash,"Архив "+name+" отличается от поддерживаемой версии. Проверьте целостность файлов игры.");
+                else Need(HashFile(path)==hash,Ui.T("Архив ")+name+Ui.T(" отличается от поддерживаемой версии. Проверьте целостность файлов игры."));
             }
         }
     }
@@ -83,7 +83,7 @@ partial class Mod {
         string file=Join(target,"BuildMaps.dll"),bank=Join(target,"surfaces.bin");
         Extract("bake",file);Verify(file,BakeHash);
         var lib=LoadLibraryEx(file,IntPtr.Zero,0x800);
-        Need(lib!=IntPtr.Zero,"Не удалось загрузить генератор материалов.");
+        Need(lib!=IntPtr.Zero,Ui.T("Не удалось загрузить генератор материалов."));
         try{
             var generate=(Generate)Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib,"generate"),typeof(Generate));
             var rebuild=(Rebuild)Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib,"rebuild"),typeof(Rebuild));
@@ -112,11 +112,11 @@ partial class Mod {
                         byte[] dst=new byte[pixels*8];
                         uint input=Fnv(src);
                         bool alternate=name==Shared&&input!=item[0];
-                        Need(alternate||input==item[0],"Изменена текстура в "+name);
+                        Need(alternate||input==item[0],Ui.T("Изменена текстура в ")+name);
                         float[] controls=new float[8];
                         int kind=generate(src,dim,fmt,item[0],dst,controls);
                         uint check=Fnv(dst);
-                        Need(kind>=0&&(alternate||check==item[4]),"Не удалось построить карты материала для "+name);
+                        Need(kind>=0&&(alternate||check==item[4]),Ui.T("Не удалось построить карты материала для ")+name);
                         if(alternate){
                             records.Write(input);records.Write(item[0]);records.Write(check);
                             foreach(float value in controls)records.Write(value);
@@ -127,12 +127,12 @@ partial class Mod {
                         int step=(int)(output.Position*83/maps);
                         byte[] rgb=new byte[pixels*4];
                         int ok=rebuild(src,dim,fmt,item[0],rgb);
-                        Need(ok>=0,"Не удалось восстановить текстуру для "+name);
+                        Need(ok>=0,Ui.T("Не удалось восстановить текстуру для ")+name);
                         colours+=ok;
                         output.Position=maps+item[3]/2;
                         output.Write(rgb,0,rgb.Length);
                         total++;
-                        if(step>last){report(6+step,"Цвет, рельеф и PBR   ·   "+total+" / 4128");last=step;}
+                        if(step>last){report(6+step,Ui.T("Цвет, рельеф и PBR   ·   ")+total+" / 4128");last=step;}
                     };
                     if(name==Shared){
                         foreach(var pair in SharedMaps(path,items))bake(pair.Key,pair.Value);
@@ -145,19 +145,19 @@ partial class Mod {
                         });
                     }
                 }
-                Need(total==4128&&kinds.Count==4131&&colours==3859&&output.Length==maps+maps/2,"Неполный набор карт.");
+                Need(total==4128&&kinds.Count==4131&&colours==3859&&output.Length==maps+maps/2,Ui.T("Неполный набор карт."));
                 output.Position=output.Length;
                 using(var atlas=Resource("atlas"))atlas.CopyTo(output);
                 foreach(byte kind in kinds.Values)output.WriteByte(kind);
-                Need(output.Length==maps+maps/2+512*512*4+4131,"Неполный атлас материалов.");
+                Need(output.Length==maps+maps/2+512*512*4+4131,Ui.T("Неполный атлас материалов."));
                 records.Flush();
                 if(overrides.Length!=0){
-                    Need(overrides.Length==83*44,"Неполная таблица текстур Steam.");
+                    Need(overrides.Length==83*44,Ui.T("Неполная таблица текстур Steam."));
                     output.Write(Encoding.ASCII.GetBytes("SHR2"),0,4);
                     overrides.Position=0;overrides.CopyTo(output);
                 }
             }
         } finally{FreeLibrary(lib);File.Delete(file);}
-        report(91,"Проверяем 4 128 комплектов карт");VerifyBank(bank);
+        report(91,Ui.T("Проверяем 4 128 комплектов карт"));VerifyBank(bank);
     }
 }

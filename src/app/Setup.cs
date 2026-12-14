@@ -9,9 +9,9 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using System.Security.Principal;
-[assembly: AssemblyTitle("WALL-E Remastered • Установка")]
+[assembly: AssemblyTitle("WALL-E Remastered • Setup")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.23.2.0")]
+[assembly: AssemblyVersion("0.23.3.0")]
 class Setup {
     Window w;
     bool busy,done;
@@ -23,6 +23,7 @@ class Setup {
     CheckBox shortcut;
     internal Setup(){
         using(var f=Mod.Resource("Setup.xaml"))w=(Window)XamlReader.Load(f);
+        Ui.Connect(w,CheckPath);
         var rect=SystemParameters.WorkArea;
         w.Width=Math.Min(700,rect.Width-12);w.Height=Math.Min(520,rect.Height-12);
         field=C<TextBox>("Folder");bar=C<ProgressBar>("Progress");shortcut=C<CheckBox>("Shortcut");
@@ -30,7 +31,7 @@ class Setup {
         w.Closing+=(s,e)=>{if(busy)e.Cancel=true;};
         C<Button>("Browse").Click+=(s,e)=>{
             using(var dialog=new System.Windows.Forms.FolderBrowserDialog()){
-                dialog.Description="Укажите каталог WALL E или папку с WALL-E.exe";dialog.ShowNewFolderButton=false;
+                dialog.Description=Ui.T("Укажите каталог WALL E или папку с WALL-E.exe");dialog.ShowNewFolderButton=false;
                 if(Directory.Exists(field.Text))dialog.SelectedPath=field.Text;
                 if(dialog.ShowDialog()==System.Windows.Forms.DialogResult.OK)field.Text=dialog.SelectedPath;
             }
@@ -44,7 +45,7 @@ class Setup {
             }else Begin(false);
         };
         remove.Click+=(s,e)=>{
-            if(MessageBox.Show(w,"Удалить мод и его ярлык? Игра, сохранения и личные настройки останутся.",Mod.Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)Begin(true);
+            if(MessageBox.Show(w,Ui.T("Удалить мод и его ярлык? Игра, сохранения и личные настройки останутся."),Mod.Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)Begin(true);
         };
         field.Text=Mod.Detect();CheckPath();
     }
@@ -59,19 +60,19 @@ class Setup {
         catch{}
         action.IsEnabled=found;
         remove.Visibility=installed?Visibility.Visible:Visibility.Collapsed;
-        action.Content=installed?"Переустановить":"Установить";
+        action.Content=installed?Ui.T("Переустановить"):Ui.T("Установить");
         if(found){
             try{
                 var ed=Mod.Inspect(game);
-                Status(ed.Label+"  ·  "+(installed?"Мод установлен. Настройки сохранятся.":ed.Other?"Проверим совместимость архивов и шейдеров.":"После проверки файлов начнётся установка."),ed.Other);
+                Status(ed.Label+"  ·  "+(installed?Ui.T("Мод установлен. Настройки сохранятся."):ed.Other?Ui.T("Проверим совместимость архивов и шейдеров."):Ui.T("После проверки файлов начнётся установка.")),ed.Other);
             }catch(Exception ex){action.IsEnabled=false;Status(ex.GetBaseException().Message,true);}
             return;
         }
-        Status("Укажите папку установленной игры через «Обзор».",true);
+        Status(Ui.T("Укажите папку установленной игры через «Обзор»."),true);
     }
     void Enable(bool value){
         field.IsReadOnly=!value;
-        foreach(string n in new[]{"Browse","Shortcut","Remove","Action","Cancel"})C<UIElement>(n).IsEnabled=value;
+        foreach(string n in new[]{"UiLanguage","Browse","Shortcut","Remove","Action","Cancel"})C<UIElement>(n).IsEnabled=value;
     }
     void Report(int n,string text){
         w.Dispatcher.BeginInvoke(new Action(()=>{bar.Value=n;Status(text);}));
@@ -85,41 +86,41 @@ class Setup {
         try{
             game=Mod.Normalize(field.Text);field.Text=game;
             busy=true;Enable(false);bar.Value=1;
-            Status("Проверяем папку игры…");
+            Status(Ui.T("Проверяем папку игры…"));
             var ed=uninstall?null:Mod.Inspect(game);
             string token=uninstall?"remove":ed.Token;
             await Task.Run(()=>Mod.Check(game,uninstall));
             if(!uninstall){
-                Status("Проверяем совместимость игровых архивов…",false);
+                Status(Ui.T("Проверяем совместимость игровых архивов…"),false);
                 await Task.Run(()=>Mod.CheckArchives(game));
-                if(ed.Other&&MessageBox.Show(w,"Архивы и шейдеры совместимы. Эта версия WALL-E.exe не проверена. Лаунчер будет запускать её напрямую из выбранной папки. Продолжайте, только если доверяете своей копии игры.\n\n"+game+"\n\nУстановить мод?",Mod.Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
-                    Enable(true);bar.Value=0;Status("Установка отменена. Файлы игры не изменены.",false);return;
+                if(ed.Other&&MessageBox.Show(w,Ui.T("Архивы и шейдеры совместимы. Эта версия WALL-E.exe не проверена. Лаунчер будет запускать её напрямую из выбранной папки. Продолжайте, только если доверяете своей копии игры.\n\n")+game+Ui.T("\n\nУстановить мод?"),Mod.Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                    Enable(true);bar.Value=0;Status(Ui.T("Установка отменена. Файлы игры не изменены."),false);return;
                 }
             }
             if(!Mod.Writable(game)&&!Admin()){
                 bar.IsIndeterminate=true;
-                Status("Windows запрашивает доступ к папке игры. Дождитесь окончания операции.");
+                Status(Ui.T("Windows запрашивает доступ к папке игры. Дождитесь окончания операции."));
                 var start=new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,(uninstall?"--remove ":"--install ")+"\""+game+"\" "+token){Verb="runas",UseShellExecute=true};
                 using(var child=Process.Start(start)){
                     await Task.Run(()=>child.WaitForExit());
-                    Mod.Need(child.ExitCode==0,"Не удалось завершить операцию. Проверьте разрешения на папку игры.");
+                    Mod.Need(child.ExitCode==0,Ui.T("Не удалось завершить операцию. Проверьте разрешения на папку игры."));
                 }
             }else await Task.Run(()=>Mod.Install(game,uninstall,Report,token));
-            string message=uninstall?"Мод удалён. Сохранения и личные настройки оставлены.":"Мод установлен. Запускайте игру кнопкой «Играть» в лаунчере.";
+            string message=uninstall?Ui.T("Мод удалён. Сохранения и личные настройки оставлены."):Ui.T("Мод установлен. Запускайте игру кнопкой «Играть» в лаунчере.");
             bool warn=false;
             if(link||uninstall){
                 try{
                     string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                    Mod.Need(Directory.Exists(desktop),"Рабочий стол недоступен.");
+                    Mod.Need(Directory.Exists(desktop),Ui.T("Рабочий стол недоступен."));
                     var path=Mod.Link(desktop,game,uninstall);
-                    if(!uninstall)message="Ярлык «"+Path.GetFileNameWithoutExtension(path)+"» создан на рабочем столе.";
-                }catch(Exception ex){warn=true;message=(uninstall?"Мод удалён. Проверьте ярлык. ":"Мод установлен. Не удалось создать ярлык. ")+ex.Message;}
+                    if(!uninstall)message=Ui.T("Ярлык «")+Path.GetFileNameWithoutExtension(path)+Ui.T("» создан на рабочем столе.");
+                }catch(Exception ex){warn=true;message=(uninstall?Ui.T("Мод удалён. Проверьте ярлык. "):Ui.T("Мод установлен. Не удалось создать ярлык. "))+ex.Message;}
             }
             bar.Value=100;
-            C<TextBlock>("Title").Text=uninstall?"Мод удалён":"Установка завершена";
+            C<TextBlock>("Title").Text=uninstall?Ui.T("Мод удалён"):Ui.T("Установка завершена");
             remove.Visibility=Visibility.Collapsed;
             C<Button>("Cancel").IsEnabled=true;
-            done=true;action.Content="Открыть лаунчер";action.IsEnabled=!uninstall;
+            done=true;action.Content=Ui.T("Открыть лаунчер");action.IsEnabled=!uninstall;
             if(uninstall)action.Visibility=Visibility.Collapsed;
             Status(message,warn);
         }catch(Exception ex){

@@ -1,0 +1,382 @@
+# WPF key	Russian (source)	English
+-	В игре отсутствует\s	The game is missing\s
+-	. Проверьте целостность файлов игры.	. Verify the game files.
+-	Не удалось прочитать текстуры DATAS\SHARED.DPC. Проверьте целостность файлов игры.	Could not read textures in DATAS\SHARED.DPC. Verify the game files.
+-	Неизвестный набор текстур DATAS\SHARED.DPC (	Unknown texture set in DATAS\SHARED.DPC (
+-	). Сообщите код и язык игры автору мода.	). Please report the code and game language to the mod author.
+-	Архив\s	Archive\s
+-	 отличается от поддерживаемой версии. Проверьте целостность файлов игры.	 differs from the supported version. Verify the game files.
+-	Не удалось загрузить генератор материалов.	Could not load the material generator.
+-	Изменена текстура в\s	Modified texture in\s
+-	Не удалось построить карты материала для\s	Could not build material maps for\s
+-	Не удалось восстановить текстуру для\s	Could not restore the texture for\s
+-	Цвет, рельеф и PBR   ·\s\s\s	Color, relief and PBR   ·\s\s\s
+-	Неполный набор карт.	Incomplete set of maps.
+-	Неполный атлас материалов.	Incomplete material atlas.
+-	Неполная таблица текстур Steam.	Incomplete Steam texture table.
+-	Проверяем 4 128 комплектов карт	Checking 4,128 sets of maps
+-	Ссылка вместо файла или папки. Проверьте путь\s	Found a link in place of a file or folder. Check the path\s
+-	Файл отсутствует или отличается от поддерживаемой версии игры. Проверьте\s	A file is missing or differs from the supported version. Check\s
+-	Ошибка проверки surfaces.bin. Переустановите мод для своей версии игры.	Could not verify surfaces.bin. Reinstall the mod for this edition of the game.
+-	Требуется 64-разрядная версия Windows.	A 64-bit version of Windows is required.
+-	Сначала закройте WALL-E.	Close WALL-E first.
+-	Слишком длинный путь. Переместите игру в папку с более коротким путём.	The path is too long. Move the game to a folder with a shorter path.
+-	Рядом с игрой уже есть d3d9.dll. Восстановите предыдущий сеанс или отключите другой графический мод.	A d3d9.dll file already exists in the game folder. Restore the previous session or disable the other graphics mod.
+-	Отличается архив игры. Проверьте исходные файлы игры.\s	Game archive mismatch. Verify the original game files.\s
+-	Неверная структура игрового архива.	Invalid game archive structure.
+-	Все разделы	All sections
+-	Земля	Earth
+-	Аксиома	Axiom
+-	Бонусные уровни	Bonus levels
+-	Головоломки	Puzzles
+-	Арены	Arenas
+-	‹   Назад к настройкам	‹   Back to settings
+Developer	‹/›   Разработчик	‹/›   Developer
+-	Уровень рассчитан на другую модель. Возможны ошибки анимации, недоступные задания или выход из игры. Запустить с выбранным героем?	This level was designed for a different character. Animations or objectives may break, and the game may crash. Start with this character?
+-	Экспериментальная замена	Experimental character swap
+-	СТАРТОВАЯ МИССИЯ	STARTING MISSION
+-	РЕЖИМ	MODE
+-	Головоломка	Puzzle
+-	Тест карты	Map test
+-	Прямой запуск	Direct launch
+Completion	ЗАВЕРШЕНИЕ	COMPLETION
+-	КАРТА	MAP
+-	По сценарию ·\s	Story default ·\s
+-	Несовместимо с этой картой	Incompatible with this map
+-	По сценарию · 50 %	Story default · 50%
+-	По сценарию	Story default
+-	По сценарию · выключен	Story default · Off
+-	Отключить	Disable
+-	Включить ·\s	Enable ·\s
+-	Свои условия	Custom settings
+-	Штатные условия	Default settings
+-	Экспериментальная замена. Возможны вылет при загрузке или недоступные задания.	Experimental character swap. The game may crash on load or some objectives may be unavailable.
+-	Одиночный тест арены. Специальные правила матча и второй игрок могут быть недоступны.	Solo arena test. Special match rules and the second player may be unavailable.
+-	В испытании доступна замена героя. Здоровье и заряд могут не отображаться в мини-игре.	You can switch characters in this challenge. Health and charge may be hidden during the minigame.
+-	Условия действуют до выхода из игры. Сценарий может изменить здоровье и доступ к лазеру.	These settings last until you quit the game. The story may change your health or laser access.
+-	DVD · Россия	Russian DVD
+-	Другая версия ПК	Other PC edition
+-	В выбранной папке нет WALL-E.exe.	WALL-E.exe was not found in the selected folder.
+-	Для мода нужна 32-разрядная игра WALL-E для Windows (Direct3D 9). Проверьте WALL-E.exe.	The mod requires the 32-bit Windows version of WALL-E (Direct3D 9). Check WALL-E.exe.
+-	Нет данных об издании. Переустановите мод.	Missing edition information. Reinstall the mod.
+-	Не удалось определить издание. Переустановите мод.	Could not identify the game edition. Reinstall the mod.
+-	После установки изменился WALL-E.exe. Сначала переустановите мод для этой версии.	WALL-E.exe has changed since installation. Reinstall the mod for this version first.
+-	Влево	Left
+-	Вправо	Right
+-	Вперёд	Forward
+-	Назад	Back
+-	Камера влево	Camera left
+-	Камера вправо	Camera right
+-	Камера вверх	Camera up
+-	Камера вниз	Camera down
+-	Пауза	Pause
+-	Задачи	Objectives
+-	Действие	Action
+-	Прыжок	Jump
+-	Сложиться в куб	Fold into a cube
+-	Лазер	Laser
+-	Интерфейс	HUD
+-	Вид от первого лица	First-person view
+-	Привлечь робота	Call robot
+-	Действие в гонке	Race action
+-	Вверх	Up
+-	Вниз	Down
+-	Выбор	Select
+-	Доп. действие	Secondary action
+-	Настройки изменились. Открой раздел заново.	Settings have changed. Reopen this panel.
+-	Сначала закрой игру и GameSetup.	Close the game and GameSetup first.
+-	Выбери разрешение и сглаживание для этой видеокарты.	Select a resolution and anti-aliasing mode for this adapter.
+-	Сначала выполни настройку в GameSetup.	Run GameSetup first.
+-	Настройки игры сохранены.	Game settings saved.
+-	GameSetup может изменить разрешение даже при выходе без сохранения. Несохранённый выбор в этом разделе будет отменён. Открыть GameSetup?	GameSetup may change your resolution even if you exit without saving. Unsaved changes in this panel will be lost. Open GameSetup?
+GameSettings	Настройки игры	Game settings
+-	Разрешение	Resolution
+-	Сглаживание	Anti-aliasing
+-	Качество текстур	Texture quality
+-	Фильтрация	Filtering
+-	Анизотропия	Anisotropy
+-	Игрок 1	Player 1
+-	Игрок 2	Player 2
+-	Общее	General
+-	Гонки	Racing
+-	Меню	Menu
+-	Текущее ·\s	Current ·\s
+-	Выкл.	Off
+-	‹   Назад к графике	‹   Back to graphics
+-	Сначала открой GameSetup и сохрани настройки.	Open GameSetup and save your settings first.
+-	Нет настроек видео. Выполни настройку в GameSetup.	No video settings found. Run GameSetup first.
+-	Видеокарта недоступна. Выбери её в GameSetup.	Graphics adapter unavailable. Select an adapter in GameSetup.
+-	Высокое	High
+-	Низкое	Low
+-	Билинейная	Bilinear
+-	Трилинейная	Trilinear
+-	Анизотропная	Anisotropic
+-	Устройство	Device
+-	Код\s	Code\s
+-	Нажми на назначение, затем на клавишу. Backspace очистит ячейку. Для мыши и геймпада открой GameSetup.	Select a binding and press a key. Backspace clears it. Use GameSetup for mouse and controller settings.
+-	 основная	 primary
+-	 вторая	 secondary
+-	Нажми…	Press a key…
+-	Эту клавишу можно настроить через GameSetup.	Use GameSetup to assign this key.
+-	Клавиша уже занята. Сначала освободи её с помощью Backspace.	That key is already in use. Clear its current binding with Backspace first.
+-	Изменения вступят в силу после нажатия «Применить».	Changes take effect when you click Apply.
+-	Выберите папку WALL E или папку с WALL-E.exe.	Select the WALL E folder or the folder containing WALL-E.exe.
+-	Не удалось распознать Textures4.bin. Сохраните этот файл вне папки мода и повторите попытку.	Unrecognized Textures4.bin. Move it outside the mod folder and try again.
+-	В папке Remastered уже есть другие файлы. Выберите исходную папку игры.	The Remastered folder contains other files. Select the original game folder.
+-	Сначала нажмите «Восстановить файлы» в лаунчере и закройте его.	Click Restore files in the launcher and close it first.
+-	В папке мода есть дополнительный файл. Сохраните его отдельно.\s	An extra file was found in the mod folder. Save it elsewhere.\s
+-	Недопустимый временный путь.	Invalid temporary path.
+-	Закройте лаунчер и дождитесь завершения восстановления.	Close the launcher and wait for the files to be restored.
+-	Мод в этой папке не найден.	No mod found in this folder.
+-	Закройте игру.	Close the game.
+-	Для установки нужно 1 550 МиБ свободного места.	Installation requires 1,550 MiB of free space.
+-	Выбранная версия игры изменилась. Откройте установщик ещё раз.	The selected game version has changed. Reopen the installer.
+-	Установка уже выполняется.	Installation is already in progress.
+-	Проверяем версию и файлы игры	Checking the game version and files
+-	Изменилась версия игры.	The game version has changed.
+-	Во время установки изменился WALL-E.exe.	WALL-E.exe changed during installation.
+-	Удаляем компоненты мода	Removing mod components
+-	Устанавливаем лаунчер и графический модуль	Installing the launcher and graphics module
+-	Игра или лаунчер открылись во время установки. Закройте их и повторите попытку.	The game or launcher opened during installation. Close it and try again.
+-	Проверьте папку мода.	Check the mod folder.
+-	Имена ярлыков уже заняты.	The shortcut names are already in use.
+-	Не удалось создать ярлык.	Could not create the shortcut.
+-	Плотность теней	Shadow strength
+-	Рельеф текстур	Texture relief
+-	Яркость ламп	Light intensity
+-	Объёмный свет	Volumetric lighting
+-	Отражения (SSR)	Reflections (SSR)
+-	Материалы (PBR)	Materials (PBR)
+-	Плотность динамических теней. В режимах «Полный» и «Свой» доступны карты двух ламп.	Adjust dynamic shadow strength. Full and Custom support shadow maps for two lights.
+-	Глубина рельефа. POM использует 4 шага в «Балансе» и до 8 в «Полном» и «Своём». При 0 % смещение отключено.	Surface depth. POM uses 4 steps on Balanced and up to 8 on Full or Custom. Set to 0% to disable displacement.
+-	Управляет местными источниками света и их вкладом в дымку.	Adjust local lights and their contribution to haze.
+-	Рассеяние света в воздухе от солнца и ламп. В положении 0 % расчёт отключён.	Light scattered through the air by the sun and lamps. Set to 0% to disable.
+-	Видимые в кадре объекты отражаются на глянцевых поверхностях. 0 % отключает SSR.	Glossy surfaces reflect objects visible on screen. Set to 0% to disable SSR.
+-	Блики от ламп, шероховатость, металл, микротени и свечение. При 0 % используется прежняя модель света.	Highlights, roughness, metal, small shadows and glow. Set to 0% to use the original lighting model.
+-	Сглаживает свет и отражения при движении камеры. Работает с SSGI или SSR.	Smooths lighting and reflections as the camera moves. Requires SSGI or SSR.
+-	SSGI переносит цвет соседних поверхностей с учётом преград. Учитываются только видимые объекты.	SSGI simulates light bouncing between visible surfaces, taking obstacles into account.
+-	GTAO затемняет стыки и области под предметами. В «Экономном» используется SSAO.	GTAO darkens creases and areas beneath objects. Performance mode uses SSAO.
+-	×1 сохраняет оригинал. ×2–×4 восстанавливают цвет и добавляют фактуру. Максимальный кэш при ×4 — 384 МиБ.	×1 keeps the original textures. ×2–×4 restore color and add detail. The ×4 cache uses up to 384 MiB.
+-	Уменьшает нагрузку. Отключает SSR, объёмный и глобальный свет.	Reduces GPU load by turning off SSR, volumetric lighting and global illumination.
+-	GTAO, мягкие полутени и отражения без непрямого света.	GTAO, soft shadows and reflections with indirect lighting turned off.
+-	GTAO высокой точности, глобальный свет SSGI и тени двух ламп при поддержке видеокартой.	High-quality GTAO, SSGI and shadows from two lights on supported graphics cards.
+-	Свой профиль сохраняется отдельно. 100 % соответствует полному профилю.	Custom settings are saved separately. 100% matches the Full preset.
+-	ЗАПУСК С DVD  /  RU	DVD LAUNCH  /  RU
+-	ПРЯМОЙ ЗАПУСК  /  PC	DIRECT LAUNCH  /  PC
+-	Не удалось сохранить параметры. Закрыть без сохранения?	Could not save settings. Close without saving?
+-	Не удалось прочитать настройки. Выбран полный профиль.	Could not read settings. Using the Full preset.
+-	×1   Оригинал	×1   Original
+-	×2   Баланс	×2   Balanced
+-	×3   Высокий	×3   High
+-	×4   Максимум	×4   Maximum
+-	Сохранение…	Saving…
+-	Сохранено	Saved
+-	Не сохранено	Not saved
+-	Не удалось сохранить параметры.\s	Could not save settings.\s
+-	В ИГРЕ	IN GAME
+-	ПОДОЖДИТЕ…	PLEASE WAIT…
+StartLevel	ЗАПУСТИТЬ УРОВЕНЬ	START LEVEL
+-	ВОЗВРАТ…	RESTORING…
+-	ЗАПУСК…	STARTING…
+PlayLabel	ИГРАТЬ	PLAY
+-	Восстанавливаем файлы…	Restoring files…
+-	Игра запущена. Окно лаунчера можно закрыть.	Game running. You can close the launcher.
+-	Возвращаем исходные файлы…	Restoring original files…
+-	Проверяем файлы и запускаем игру…	Checking files and launching the game…
+-	WALL-E уже запущена. Изменения вступят в силу при следующем запуске.	WALL-E is already running. Changes will take effect next time.
+-	Не найдена игра или компоненты мода. Запустите установщик повторно.	Missing game or mod files. Run the installer again.
+-	Остались временные файлы. Запустите восстановление.	Temporary files remain. Click Restore files.
+-	Готово к запуску	Ready to play
+-	Проверка завершена. Временные файлы убраны.	Check complete. Temporary files removed.
+-	Игра закрыта. Исходные файлы восстановлены.	Game closed. Original files restored.
+-	Не удалось завершить запуск. Проверьте исходную игру и журнал сеанса.	Launch failed. Check the original game files and the session log.
+-	Лаунчер уже открыт.	The launcher is already open.
+-	Не удалось открыть лаунчер.\s	Could not open the launcher.\s
+WallE	ВАЛЛ-И	WALL-E
+-	ВАЛЛ-И · чистый	WALL-E · Clean
+Eve	ЕВА	EVE
+-	ЕВА и ВАЛЛ-И	EVE and WALL-E
+-	ВАЛЛ-И · финал	WALL-E · Finale
+-	ВАЛЛ-И · огнетушитель	WALL-E · Fire extinguisher
+-	ВАЛЛ-И · фонарь	WALL-E · Flashlight
+-	ВАЛЛ-И · синий	WALL-E · Blue
+-	ВАЛЛ-И · кнопка	WALL-E · Button
+-	Изменён сценарий\s	Modified script\s
+-	. Проверьте файлы игры.	. Verify the game files.
+-	Неверный формат условий.	Invalid launch settings format.
+-	Недопустимые условия.	Invalid launch settings.
+-	Эта модель несовместима с картой.	This character is incompatible with the map.
+-	Структура сценария отличается от поддерживаемой сборки.	The script structure differs from the supported version.
+-	Не найдены ресурсы карты или героя.	Map or character resources are missing.
+-	Ошибка сборки шейдера\s	Could not compile shader\s
+-	Некорректный параметр\s	Invalid parameter\s
+-	Неверный PNG	Invalid PNG
+-	Нажмите «Восстановить файлы».	Click Restore files.
+-	Неизвестный сеанс восстановления.	Unrecognized recovery session.
+-	Закройте WALL-E перед восстановлением.	Close WALL-E before restoring files.
+-	Посторонние файлы в папке сеанса. Проверьте\s	Unexpected files in the session folder. Check\s
+-	Дождитесь завершения другого сеанса.	Wait for the other session to finish.
+-	Игра не открылась из выбранной папки. Проверьте исходную установку и способ запуска игры.	The game did not start from the selected folder. Check the original installation and launch method.
+-	Неверные параметры.	Invalid parameters.
+-	Неверная команда.	Unknown command.
+-	Не удалось запустить WALL-E.exe.	Could not start WALL-E.exe.
+-	Укажите каталог WALL E или папку с WALL-E.exe	Select the WALL E folder or the folder containing WALL-E.exe
+-	Удалить мод и его ярлык? Игра, сохранения и личные настройки останутся.	Remove the mod and its shortcut? Your game, saves and personal settings will be kept.
+-	Переустановить	Reinstall
+Install	Установить	Install
+-	Мод установлен. Настройки сохранятся.	Mod installed. Your settings will be kept.
+-	Проверим совместимость архивов и шейдеров.	Setup will check archive and shader compatibility.
+-	После проверки файлов начнётся установка.	Installation will start after the file check.
+-	Укажите папку установленной игры через «Обзор».	Click Browse to select the game folder.
+-	Проверяем папку игры…	Checking the game folder…
+-	Проверяем совместимость игровых архивов…	Checking game archive compatibility…
+-	Архивы и шейдеры совместимы. Эта версия WALL-E.exe не проверена. Лаунчер будет запускать её напрямую из выбранной папки. Продолжайте, только если доверяете своей копии игры.\n\n	The archives and shaders are compatible. This version of WALL-E.exe is untested. The launcher will run it directly from the selected folder. Continue only if you trust your copy of the game.\n\n
+-	\n\nУстановить мод?	\n\nInstall the mod?
+-	Установка отменена. Файлы игры не изменены.	Installation canceled. Game files are unchanged.
+-	Windows запрашивает доступ к папке игры. Дождитесь окончания операции.	Windows is requesting access to the game folder. Please wait for the operation to finish.
+-	Не удалось завершить операцию. Проверьте разрешения на папку игры.	Could not complete the operation. Check game folder permissions.
+-	Мод удалён. Сохранения и личные настройки оставлены.	Mod removed. Your saves and personal settings were kept.
+-	Мод установлен. Запускайте игру кнопкой «Играть» в лаунчере.	Mod installed. Click Play in the launcher to start the game.
+-	Рабочий стол недоступен.	Desktop unavailable.
+-	Ярлык «	Created the “
+-	» создан на рабочем столе.	” shortcut on your desktop.
+-	Мод удалён. Проверьте ярлык.\s	Mod removed. Check the shortcut.\s
+-	Мод установлен. Не удалось создать ярлык.\s	Mod installed. Could not create the shortcut.\s
+-	Мод удалён	Mod removed
+-	Установка завершена	Installation complete
+-	Открыть лаунчер	Open launcher
+-	Недостаточно места. Освободи 7,7 ГиБ на диске с игрой.	Not enough space. Free up 7.7 GiB on the game drive.
+-	Ошибка сборки пакета ×4 (	Could not build the ×4 pack (
+-	). Динамический режим доступен.	). On-demand scaling is still available.
+-	Удалить пакет ×4	Remove ×4 pack
+-	Установить пакет ×4	Install ×4 pack
+-	Удалить локальный пакет ×4 и освободить 7,6 ГиБ? Текстуры продолжат создаваться по мере загрузки.	Remove the local ×4 pack and free up 7.6 GiB? Textures will still be generated on demand.
+-	Собрать 4 128 текстур ×4 из файлов игры и материалов из комплекта мода? Нужно 7,7 ГиБ свободного места. Масштаб переключится на ×4. Интернет не требуется.	Build 4,128 textures at ×4 from your game files and the included materials? This needs 7.7 GiB of free space and sets texture scale to ×4. No internet connection is required.
+-	Пакет текстур	Texture pack
+-	Создаём текстуры ×4   ·\s\s\s	Building ×4 textures   ·\s\s\s
+-	Файл пакета не распознан. Удаление отменено.	Unrecognized pack file. Removal canceled.
+-	Проверяем локальные материалы…	Checking local materials…
+-	Без наклейки	No sticker
+-	Дополнительная жизнь	Extra life
+-	Орбита	Orbit
+-	Ускорение	Boost
+-	Пиксельный призрак	Pixel ghost
+-	Росток	Sprout
+-	Свой PNG	Custom PNG
+-	Наклейка для\s	Sticker for\s
+-	ЕВЫ	EVE
+-	Изображение PNG|*.png	PNG image|*.png
+-	Выберите PNG до 8 МБ и 4096 × 4096 пикселей с видимым рисунком.	Choose a PNG up to 8 MB and 4096 × 4096 pixels with visible artwork.
+-	Модель недоступна\nПроверьте файлы игры	Model unavailable\nCheck the game files
+-	Загрузить PNG	Load PNG
+ChooseALevelAndStarting	Выбор уровня и условий запуска	Choose a level and starting conditions
+Minimize	Свернуть	Minimize
+Close	Закрыть	Close
+Workshop	Мастерская	Workshop
+DragToRotateScrollTo	Вращайте модель мышью. Колесо меняет масштаб, двойной щелчок возвращает исходный вид.	Drag to rotate. Scroll to zoom. Double-click to reset the view.
+ZoomIn	Приблизить	Zoom in
+ResetView	Сбросить ракурс	Reset view
+ZoomOut	Отдалить	Zoom out
+Stickers	НАКЛЕЙКИ	STICKERS
+LoadOrReplaceYourCustom	Загрузить или заменить собственную наклейку	Load or replace your custom sticker
+ImportPng	Импорт PNG	Import PNG
+Front	Спереди	Front
+Back	Сзади	Back
+Size	Размер	Size
+StickerSize	Размер наклейки	Sticker size
+Play	Играть	Play
+LaunchViaSteam	ЗАПУСК ЧЕРЕЗ STEAM	LAUNCH VIA STEAM
+Graphics	Графика	Graphics
+PrebuildAll4128Textures	Собрать все 4 128 текстур заранее. Нужно 7,7 ГиБ свободного места. Без пакета масштабирование работает при загрузке.	Prebuild all 4,128 textures. Requires 7.7 GiB of free space. Without the pack, textures are scaled on demand.
+RestoreTheFullPreset	Вернуть значения полного профиля	Restore the Full preset
+Reset	Сбросить	Reset
+Performance	Экономный	Performance
+Balanced	Баланс	Balanced
+Full	Полный	Full
+Custom	Свой	Custom
+Intensity	ИНТЕНСИВНОСТЬ	INTENSITY
+TextureScale	Масштаб текстур	Texture scale
+StabilizeLightingAndSsr	Стабилизация света и SSR	Stabilize lighting and SSR
+GlobalIlluminationSsgi	Глобальный свет (SSGI)	Global illumination (SSGI)
+AmbientOcclusion	Затенение в углублениях	Ambient occlusion
+RestoreFiles	Восстановить файлы	Restore files
+RemoveTheTemporaryModuleAnd	Убрать временный модуль и вернуть исходные файлы после сбоя	Remove the temporary module and restore original files after a crash
+Video	Видео	Video
+OriginalGameSettings	НАСТРОЙКИ ОРИГИНАЛЬНОЙ ИГРЫ	ORIGINAL GAME SETTINGS
+GraphicsAdapter	Видеокарта	Graphics adapter
+ChooseHighForEnhancedTextures	Для обновлённых текстур выбери высокое качество. Масштаб ×1–×4 настраивается в разделе «Графика».	Choose High for enhanced textures. Set the scale from ×1 to ×4 in Graphics.
+OpenGamesetup	Открыть GameSetup   ↗	Open GameSetup   ↗
+GameLanguageDefaultsMouseAnd	Язык, настройки по умолчанию, мышь и контроллеры. Штатная программа может сбросить разрешение.	Game language, defaults, mouse and controllers. The original utility may reset your resolution.
+Controls	Управление	Controls
+Player	Игрок	Player
+ControlMode	Режим управления	Control mode
+Action	ДЕЙСТВИЕ	ACTION
+Primary	ОСНОВНАЯ	PRIMARY
+Secondary	ВТОРАЯ	SECONDARY
+Cancel	Отмена	Cancel
+Apply	Применить	Apply
+LevelSelect	Выбор уровня	Level select
+LevelNameMapCodeOr	Название, код карты или миссия	Level name, map code or mission
+SearchLevels	Поиск уровня	Search levels
+ClearSearch	Очистить поиск	Clear search
+Section	Раздел	Section
+Levels	Уровни	Levels
+NoLevelsFound	Уровни не найдены	No levels found
+ResetConditions	Сбросить условия	Reset conditions
+Start	СТАРТ	START
+StartingConditions	УСЛОВИЯ ЗАПУСКА	STARTING CONDITIONS
+Character	Герой	Character
+Health	Здоровье	Health
+StartingHealth	Начальное здоровье	Starting health
+LaserAndCharge	Лазер и заряд	Laser and charge
+AbilityAndCharge	Способность и заряд	Ability and charge
+SkipVideos	Пропускать видеоролики	Skip videos
+SkipsVideosForThisSession	Отключает видео на время запуска. Сюжетные сцены на движке остаются.	Skips videos for this session. In-engine cutscenes still play.
+WallERemasteredSetup	WALL-E Remastered  /  Установка	WALL-E Remastered  /  Setup
+InstallTheMod	Установка мода	Install the mod
+SteamRussianDvdAndOther	Steam, русский DVD и другие совместимые издания WALL-E для ПК.	Steam, Russian DVD and other compatible editions of WALL-E for PC.
+GameFolder	ПАПКА ИГРЫ	GAME FOLDER
+1550MibRequired	Требуется 1 550 МиБ	1,550 MiB required
+GameFolderLabel	Папка игры	Game folder
+Browse	Обзор…	Browse…
+SetupInstallsTheModIn	Мод устанавливается в подпапку Remastered рядом с WALL-E.exe.	Setup installs the mod in the Remastered subfolder next to WALL-E.exe.
+CreateADesktopShortcutFor	Создать ярлык лаунчера на рабочем столе	Create a desktop shortcut for the launcher
+LookingForTheGame	Поиск игры…	Looking for the game…
+Uninstall	Удалить мод	Uninstall
+-	Диагностика BnL	BnL Diagnostics
+-	Песчаная буря	Sandstorm
+-	Земная база · Артефакт	Earth Base · Artifact
+-	Рабочий день	A Day at Work
+-	Скрытое сокровище	Hidden Treasure
+-	Земная база · Лазер	Earth Base · Laser
+-	Верфь	The Shipyard
+-	Площадка на танкере	Tanker Deck
+-	Первый полёт	First Flight
+-	Внезапный отлёт	Unexpected Departure
+-	Зайцем в космос	Stowaway in Space
+-	В погоне за ЕВОЙ	Chasing EVE
+-	Побег от МО	Escape from M-O
+-	Жизнь на «Аксиоме»	Life on the Axiom
+-	Спасение роботов	Robot Rescue
+-	Ремонтный цех	Repair Shop
+-	Час пик	Rush Hour
+-	Спасательная капсула	Escape Pod
+-	Космическая трасса	Space Race
+-	Мятежные роботы	Rogue Robots
+-	Мусоропровод	Garbage Chute
+-	Ремонт ЕВЫ	Repairing EVE
+-	Голодетектор	The Holo-Detector
+-	Последний рубеж	Last Stand
+-	Возвращение домой	Homecoming
+-	Земная база · Эпилог	Earth Base · Epilogue
+-	Палуба «Лидо»	Lido Deck
+-	Скоростной полёт	High-Speed Flight
+-	Стыковочный отсек	Docking Bay
+-	Площадка у дома	Home Turf
+-	Гонка ВАЛЛ-И	WALL-E’s Race
+-	Поток машин	Traffic
+-	Космическая перестрелка	Space Shootout
+-	Узоры	Patterns
+-	Переключатели	Switches
+-	Запомни порядок	Memory Sequence
+-	Цветные пары	Color Pairs

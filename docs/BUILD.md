@@ -1,4 +1,4 @@
-# Сборка WALL-E Remastered 0.23.2
+# Сборка WALL-E Remastered 0.23.3
 
 Для сборки установщика на Windows x64 нужны Visual Studio Build Tools с компиляторами C++17 для x86 и x64, Windows SDK с заголовками Direct3D 9 и .NET Framework 4.8 с WPF. Игра на этапе компиляции не требуется.
 
@@ -67,4 +67,16 @@
 ```powershell
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /out:build\SharedArchives.exe tests\SharedArchives.cs
 & .\build\SharedArchives.exe .\build\WALL-E-Remastered-Setup.exe $env:WALLE_STEAM $env:WALLE_LOCALIZED
+```
+
+## Проверка локализации
+
+Оба приложения встраивают `src/app/language.tsv` в UTF-8. В первой колонке указан ключ WPF или дефис для строк кода. Следующие две колонки содержат русский оригинал и английский перевод. Обозначения `\n` и `\s` передают перенос строки и пробел.
+
+Соберите мод и установите его на тестовую копию игры. Укажите путь к её лаунчеру. Тест открывает окна вне экрана и проверяет выбор языка, мастерскую, поиск и сохранение выбранных условий. Он использует временные файлы настроек, не запускает игру и не нажимает «Применить».
+
+```powershell
+$fw = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
+& "$fw\csc.exe" /nologo /codepage:65001 /platform:x64 "/r:$fw\WPF\PresentationCore.dll" "/r:$fw\WPF\PresentationFramework.dll" "/r:$fw\WPF\WindowsBase.dll" "/r:$fw\System.Xaml.dll" /out:build\Language.exe tests\Language.cs
+& .\build\Language.exe .\build\WALL-E-Remastered-Setup.exe "C:\Games\WALL-E\Remastered\WALL-E-Launcher.exe"
 ```

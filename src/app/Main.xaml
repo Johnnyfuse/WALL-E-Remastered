@@ -117,13 +117,14 @@
      <Path Fill="#FFB936" Data="M0,17 L7,0 H13 L6,17 Z M10,17 L17,0 H23 L16,17 Z M20,17 L27,0 H33 L26,17 Z"/>
      <TextBlock Text="WALL-E" Margin="13,0,7,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
      <TextBlock Text="REMASTERED" FontSize="13" FontWeight="SemiBold" Foreground="#A7BAC4" VerticalAlignment="Center"/>
-     <TextBlock Text="  /  0.23.2" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
+     <TextBlock Text="  /  0.23.3" Margin="2,0,0,0" FontFamily="Consolas" FontSize="13" Foreground="#89A0AA" VerticalAlignment="Center"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,6,4">
-     <Button Name="GameSwitch" Content="Настройки игры" Foreground="#FFCC63" Margin="0,1,10,1" Padding="15,2"/>
-     <Button Name="DevSwitch" Content="‹/›   Разработчик" Foreground="#8FE4F3" Background="#192932" BorderBrush="#36525F" Margin="0,1,14,1" Padding="15,2" ToolTip="Выбор уровня и условий запуска"/>
-     <Button Name="Minimize" Width="42" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 6 H13"/></Button>
-     <Button Name="Quit" Width="42" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 0 L12 12 M0 12 L12 0"/></Button>
+     <Button Name="UiLanguage" Width="100" Margin="0,1,12,1" Padding="6,2" Foreground="#8FE4F3" Background="#192932" BorderBrush="#36525F"/>
+     <Button Name="GameSwitch" Content="{DynamicResource Ui.GameSettings}" Foreground="#FFCC63" Margin="0,1,10,1" Padding="15,2"/>
+     <Button Name="DevSwitch" Content="{DynamicResource Ui.Developer}" Foreground="#8FE4F3" Background="#192932" BorderBrush="#36525F" Margin="0,1,14,1" Padding="15,2" ToolTip="{DynamicResource Ui.ChooseALevelAndStarting}"/>
+     <Button Name="Minimize" Width="42" ToolTip="{DynamicResource Ui.Minimize}" AutomationProperties.Name="{DynamicResource Ui.Minimize}"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 6 H13"/></Button>
+     <Button Name="Quit" Width="42" ToolTip="{DynamicResource Ui.Close}" AutomationProperties.Name="{DynamicResource Ui.Close}"><Path Stroke="#E2E8E9" StrokeThickness="1.5" Data="M0 0 L12 12 M0 12 L12 0"/></Button>
     </StackPanel>
    </Grid>
    <Grid Name="HomePanel" Grid.Row="1">
@@ -131,9 +132,9 @@
     <Grid ClipToBounds="True" Background="#1A2226">
      <Grid VerticalAlignment="Top" Height="447" Background="#10181E">
       <Grid.RowDefinitions><RowDefinition Height="69"/><RowDefinition Height="245"/><RowDefinition Height="133"/></Grid.RowDefinitions>
-      <TextBlock Text="Мастерская" FontWeight="SemiBold" FontSize="24" VerticalAlignment="Center" Margin="27,6,0,0"/>
+      <TextBlock Text="{DynamicResource Ui.Workshop}" FontWeight="SemiBold" FontSize="24" VerticalAlignment="Center" Margin="27,6,0,0"/>
       <Border Background="#0B1115" CornerRadius="6" HorizontalAlignment="Right" BorderBrush="#2C3E48" BorderThickness="1" Width="192" Height="38" Margin="0,6,26,0" Padding="1">
-       <UniformGrid Columns="2"><RadioButton Name="Unit0" GroupName="Unit" Content="ВАЛЛ-И"/><RadioButton Name="Unit1" GroupName="Unit" Content="ЕВА"/></UniformGrid>
+       <UniformGrid Columns="2"><RadioButton Name="Unit0" GroupName="Unit" Content="{DynamicResource Ui.WallE}"/><RadioButton Name="Unit1" GroupName="Unit" Content="{DynamicResource Ui.Eve}"/></UniformGrid>
       </Border>
       <Grid Grid.Row="1" ClipToBounds="True">
        <Grid.Background><RadialGradientBrush RadiusX=".65" RadiusY=".74"><GradientStop Offset="0" Color="#315863"/><GradientStop Offset="1" Color="#10181E"/></RadialGradientBrush></Grid.Background>
@@ -145,69 +146,69 @@
        <Ellipse Width="223" Height="39" VerticalAlignment="Bottom" Margin="0,0,0,11"><Ellipse.Fill><RadialGradientBrush><GradientStop Offset="0" Color="#E000080D"/><GradientStop Offset="1" Color="#00172B33"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
        <Path HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#629099" StrokeThickness="1.5" Data="M0 14V0H14 M342 0H356V14 M0 203V217H14 M342 217H356V203"/>
        <Viewport3D Name="Scene" IsHitTestVisible="False"/>
-       <Grid Name="Orbit" Background="Transparent" Cursor="SizeWE" Focusable="True" ToolTip="Вращайте модель мышью. Колесо меняет масштаб, двойной щелчок возвращает исходный вид."/>
+       <Grid Name="Orbit" Background="Transparent" Cursor="SizeWE" Focusable="True" ToolTip="{DynamicResource Ui.DragToRotateScrollTo}"/>
        <TextBlock Name="Unavailable" TextAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
        <StackPanel HorizontalAlignment="Right" Margin="0,0,29,0" VerticalAlignment="Center">
-        <Button Name="ZoomIn" Content="+" Padding="0" Width="30" Height="31" FontSize="20" ToolTip="Приблизить"/>
-        <Button Name="Home" Padding="0" Width="30" Height="31" ToolTip="Сбросить ракурс"><Path Stroke="#A1D4DD" StrokeThickness="1.5" Data="M2 7 A6 6 0 1 1 4 13 M2 1V7H8"/></Button>
-        <Button Name="ZoomOut" Content="−" Padding="0" Width="30" Height="31" FontSize="20" ToolTip="Отдалить"/>
+        <Button Name="ZoomIn" Content="+" Padding="0" Width="30" Height="31" FontSize="20" ToolTip="{DynamicResource Ui.ZoomIn}"/>
+        <Button Name="Home" Padding="0" Width="30" Height="31" ToolTip="{DynamicResource Ui.ResetView}"><Path Stroke="#A1D4DD" StrokeThickness="1.5" Data="M2 7 A6 6 0 1 1 4 13 M2 1V7H8"/></Button>
+        <Button Name="ZoomOut" Content="−" Padding="0" Width="30" Height="31" FontSize="20" ToolTip="{DynamicResource Ui.ZoomOut}"/>
        </StackPanel>
        <TextBlock Text="↔ 360°" Margin="44,22,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="#9BD9E3" FontSize="13" IsHitTestVisible="False"/>
       </Grid>
       <Grid Grid.Row="2" Margin="29,3,29,0">
        <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="53"/><RowDefinition Height="43"/></Grid.RowDefinitions>
-       <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="НАКЛЕЙКИ"/>
-       <Button Name="Import" Content="PNG ↑" Foreground="#94DBE8" Padding="4,0" FontSize="12" HorizontalAlignment="Left" Margin="82,1,0,1" ToolTip="Загрузить или заменить собственную наклейку" AutomationProperties.Name="Импорт PNG"/>
+       <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{DynamicResource Ui.Stickers}"/>
+       <Button Name="Import" Content="PNG ↑" Foreground="#94DBE8" Padding="4,0" FontSize="12" HorizontalAlignment="Left" Margin="82,1,0,1" ToolTip="{DynamicResource Ui.LoadOrReplaceYourCustom}" AutomationProperties.Name="{DynamicResource Ui.ImportPng}"/>
        <TextBlock Name="StickerName" HorizontalAlignment="Right" MaxWidth="215" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#A6DCE2" FontSize="13"/>
        <UniformGrid Name="Stickers" Grid.Row="1" Columns="7"/>
        <Grid Grid.Row="2" Margin="3,0">
         <Border HorizontalAlignment="Left" Width="166" Height="33" Background="#0A1217" BorderBrush="#32424A" BorderThickness="1" CornerRadius="5">
-         <UniformGrid Columns="2"><RadioButton Name="Front" Content="Спереди" GroupName="Side"/><RadioButton Name="Back" Content="Сзади" GroupName="Side"/></UniformGrid>
+         <UniformGrid Columns="2"><RadioButton Name="Front" Content="{DynamicResource Ui.Front}" GroupName="Side"/><RadioButton Name="Back" Content="{DynamicResource Ui.Back}" GroupName="Side"/></UniformGrid>
         </Border>
-        <TextBlock Text="Размер" Margin="184,0,0,0" VerticalAlignment="Center" Foreground="#BDCFD5" FontSize="13"/>
-        <Slider Name="Scale" Minimum="50" Maximum="120" Margin="241,0,0,0" AutomationProperties.Name="Размер наклейки"/>
+        <TextBlock Text="{DynamicResource Ui.Size}" Margin="184,0,0,0" VerticalAlignment="Center" Foreground="#BDCFD5" FontSize="13"/>
+        <Slider Name="Scale" Minimum="50" Maximum="120" Margin="241,0,0,0" AutomationProperties.Name="{DynamicResource Ui.StickerSize}"/>
        </Grid>
       </Grid>
      </Grid>
      <Grid Margin="32,0,32,29" VerticalAlignment="Bottom">
       <StackPanel>
-       <Button Name="Play" Height="67" Foreground="#1B1916" BorderThickness="1" BorderBrush="#FFE3A4" AutomationProperties.Name="Играть">
+       <Button Name="Play" Height="67" Foreground="#1B1916" BorderThickness="1" BorderBrush="#FFE3A4" AutomationProperties.Name="{DynamicResource Ui.Play}">
         <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFD168" Offset="0"/><GradientStop Color="#FFAB25" Offset="1"/></LinearGradientBrush></Button.Background>
         <StackPanel Orientation="Horizontal"><Path Fill="#252019" VerticalAlignment="Center" Data="M0 0 L17 11 L0 22Z" Margin="0,1,15,0"/>
-         <TextBlock Name="PlayTitle" Text="ИГРАТЬ" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel>
+         <TextBlock Name="PlayTitle" Text="{DynamicResource Ui.PlayLabel}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel>
        </Button>
-       <TextBlock Name="Edition" Text="ЗАПУСК ЧЕРЕЗ STEAM" Foreground="#A5B4BE" HorizontalAlignment="Center" FontFamily="Consolas" FontSize="13" Margin="0,11,0,0"/>
+       <TextBlock Name="Edition" Text="{DynamicResource Ui.LaunchViaSteam}" Foreground="#A5B4BE" HorizontalAlignment="Center" FontFamily="Consolas" FontSize="13" Margin="0,11,0,0"/>
       </StackPanel>
      </Grid>
      <Rectangle Width="1" HorizontalAlignment="Right" Fill="#51606A"/>
     </Grid>
     <Grid Grid.Column="1" Margin="36,22,36,16" Name="Controls">
      <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="66"/><RowDefinition Height="230"/><RowDefinition Height="152"/><RowDefinition/></Grid.RowDefinitions>
-     <TextBlock Text="Графика" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
-     <Button Name="TextureInstall" HorizontalAlignment="Right" Margin="0,0,135,0" VerticalAlignment="Center" Padding="13,6" BorderBrush="#466170" Foreground="#93DDEA" ToolTip="Собрать все 4 131 текстуры заранее. Требуется 7,6 ГиБ. Без пакета масштабирование работает при загрузке."/>
-     <Button Name="Reset" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,6" ToolTip="Вернуть значения полного профиля">
-      <StackPanel Orientation="Horizontal"><Path Stroke="#AFC5D0" StrokeThickness="1.6" Data="M1 6 A7 7 0 1 1 1 11 M1 1V6H6" VerticalAlignment="Center" Margin="0,0,9,0"/><TextBlock Text="Сбросить"/></StackPanel>
+     <TextBlock Text="{DynamicResource Ui.Graphics}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Button Name="TextureInstall" HorizontalAlignment="Right" Margin="0,0,135,0" VerticalAlignment="Center" Padding="13,6" BorderBrush="#466170" Foreground="#93DDEA" ToolTip="{DynamicResource Ui.PrebuildAll4128Textures}"/>
+     <Button Name="Reset" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,6" ToolTip="{DynamicResource Ui.RestoreTheFullPreset}">
+      <StackPanel Orientation="Horizontal"><Path Stroke="#AFC5D0" StrokeThickness="1.6" Data="M1 6 A7 7 0 1 1 1 11 M1 1V6H6" VerticalAlignment="Center" Margin="0,0,9,0"/><TextBlock Text="{DynamicResource Ui.Reset}"/></StackPanel>
      </Button>
      <Border Grid.Row="1" CornerRadius="6" Background="#0E151A" BorderThickness="1" BorderBrush="#33424B" Height="48" Padding="2">
       <UniformGrid Rows="1" Columns="4">
-       <RadioButton Name="P0" Content="Экономный"/><RadioButton Name="P1" Content="Баланс"/><RadioButton Name="P2" Content="Полный"/><RadioButton Name="P3" Content="Свой"/>
+       <RadioButton Name="P0" Content="{DynamicResource Ui.Performance}"/><RadioButton Name="P1" Content="{DynamicResource Ui.Balanced}"/><RadioButton Name="P2" Content="{DynamicResource Ui.Full}"/><RadioButton Name="P3" Content="{DynamicResource Ui.Custom}"/>
       </UniformGrid>
      </Border>
      <Grid Grid.Row="2" Margin="0,10,0,0">
       <Grid.RowDefinitions><RowDefinition Height="27"/><RowDefinition/></Grid.RowDefinitions>
-      <TextBlock Text="ИНТЕНСИВНОСТЬ" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+      <TextBlock Text="{DynamicResource Ui.Intensity}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
       <TextBlock Name="SaveInfo" Style="{StaticResource Caption}" FontWeight="Normal" Foreground="#86CFBA" HorizontalAlignment="Right" VerticalAlignment="Center"/>
       <UniformGrid Rows="6" Columns="1" Grid.Row="1" Name="Rows"/>
      </Grid>
      <StackPanel Grid.Row="3" Margin="0,8,0,0">
       <Rectangle Fill="#36434B" Height="1" Margin="0,0,0,5"/>
       <Grid Height="34">
-       <TextBlock Text="Масштаб текстур" FontSize="15" VerticalAlignment="Center"/>
-       <ComboBox Name="TextureScale" HorizontalAlignment="Right" Width="254" Height="32" AutomationProperties.Name="Масштаб текстур"/>
+       <TextBlock Text="{DynamicResource Ui.TextureScale}" FontSize="15" VerticalAlignment="Center"/>
+       <ComboBox Name="TextureScale" HorizontalAlignment="Right" Width="254" Height="32" AutomationProperties.Name="{DynamicResource Ui.TextureScale}"/>
       </Grid>
-      <CheckBox Name="Temporal" Content="Стабилизация света и SSR"/>
-      <CheckBox Name="Bounce" Content="Глобальный свет (SSGI)"/>
-      <CheckBox Name="AO" Content="Затенение в углублениях"/>
+      <CheckBox Name="Temporal" Content="{DynamicResource Ui.StabilizeLightingAndSsr}"/>
+      <CheckBox Name="Bounce" Content="{DynamicResource Ui.GlobalIlluminationSsgi}"/>
+      <CheckBox Name="AO" Content="{DynamicResource Ui.AmbientOcclusion}"/>
      </StackPanel>
      <Border Grid.Row="4" Background="#10191F" CornerRadius="5" Padding="13,0" Margin="0,6,0,0">
       <DockPanel VerticalAlignment="Center"><TextBlock Text="i" FontWeight="Bold" Foreground="#84D7EA" Margin="0,0,12,0" VerticalAlignment="Center"/>
@@ -222,7 +223,7 @@
       <Ellipse Name="Led" Fill="#6EE4BC" Width="8" Height="8" Margin="0,0,11,0"/>
       <TextBlock Name="State" VerticalAlignment="Center" MaxWidth="730" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="#C9D9DE"/>
      </StackPanel>
-     <Button Name="Recover" Content="Восстановить файлы" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Убрать временный модуль и вернуть исходные файлы после сбоя"/>
+     <Button Name="Recover" Content="{DynamicResource Ui.RestoreFiles}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{DynamicResource Ui.RemoveTheTemporaryModuleAnd}"/>
     </Grid>
    </Border>
    <Rectangle Grid.Row="1" Fill="{StaticResource Hazard}" Height="7" HorizontalAlignment="Left" Width="420" VerticalAlignment="Top" IsHitTestVisible="False"/>
@@ -230,34 +231,34 @@
     <Grid.ColumnDefinitions><ColumnDefinition Width="470"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <Border Background="#1D2931" Padding="30,21,30,20" BorderBrush="#344650" BorderThickness="0,0,1,0">
      <StackPanel>
-      <TextBlock Text="Видео" FontSize="27" FontWeight="SemiBold"/>
-      <TextBlock Text="НАСТРОЙКИ ОРИГИНАЛЬНОЙ ИГРЫ" Style="{StaticResource Caption}" Foreground="#FFBE43" Margin="0,4,0,18"/>
-      <TextBlock Text="Видеокарта" Margin="0,0,0,7" FontSize="15"/>
-      <ComboBox Name="VideoAdapter" AutomationProperties.Name="Видеокарта"/>
+      <TextBlock Text="{DynamicResource Ui.Video}" FontSize="27" FontWeight="SemiBold"/>
+      <TextBlock Text="{DynamicResource Ui.OriginalGameSettings}" Style="{StaticResource Caption}" Foreground="#FFBE43" Margin="0,4,0,18"/>
+      <TextBlock Text="{DynamicResource Ui.GraphicsAdapter}" Margin="0,0,0,7" FontSize="15"/>
+      <ComboBox Name="VideoAdapter" AutomationProperties.Name="{DynamicResource Ui.GraphicsAdapter}"/>
       <UniformGrid Name="OptionsRows" Columns="1" Rows="5" Height="245" Margin="0,8,0,4"/>
       <Border Background="#122029" Padding="14,11" CornerRadius="5">
-       <TextBlock Name="OptionsHelp" FontSize="14" TextWrapping="Wrap" LineHeight="20" Foreground="#A9CAD4" Text="Для обновлённых текстур выбери высокое качество. Масштаб ×1–×4 настраивается в разделе «Графика»."/>
+       <TextBlock Name="OptionsHelp" FontSize="14" TextWrapping="Wrap" LineHeight="20" Foreground="#A9CAD4" Text="{DynamicResource Ui.ChooseHighForEnhancedTextures}"/>
       </Border>
-      <Button Name="NativeSetup" Content="Открыть GameSetup   ↗" ToolTip="Язык, настройки по умолчанию, мышь и контроллеры. Штатная программа может сбросить разрешение." HorizontalAlignment="Left" BorderBrush="#44616F" Foreground="#94DFEF" Margin="0,12,0,0" Padding="17,8"/>
+      <Button Name="NativeSetup" Content="{DynamicResource Ui.OpenGamesetup}" ToolTip="{DynamicResource Ui.GameLanguageDefaultsMouseAnd}" HorizontalAlignment="Left" BorderBrush="#44616F" Foreground="#94DFEF" Margin="0,12,0,0" Padding="17,8"/>
      </StackPanel>
     </Border>
     <Grid Grid.Column="1" Margin="28,21,30,20">
      <Grid.RowDefinitions><RowDefinition Height="51"/><RowDefinition Height="57"/><RowDefinition Height="36"/><RowDefinition/><RowDefinition Height="58"/><RowDefinition Height="48"/></Grid.RowDefinitions>
-     <TextBlock Text="Управление" FontSize="27" FontWeight="SemiBold"/>
+     <TextBlock Text="{DynamicResource Ui.Controls}" FontSize="27" FontWeight="SemiBold"/>
      <Grid Grid.Row="1">
-      <ComboBox Name="Player" Width="188" HorizontalAlignment="Left" AutomationProperties.Name="Игрок"/>
-      <ComboBox Name="Context" Margin="200,0,0,0" AutomationProperties.Name="Режим управления"/>
+      <ComboBox Name="Player" Width="188" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource Ui.Player}"/>
+      <ComboBox Name="Context" Margin="200,0,0,0" AutomationProperties.Name="{DynamicResource Ui.ControlMode}"/>
      </Grid>
      <Grid Grid.Row="2" Margin="0,0,18,0" VerticalAlignment="Center">
-      <TextBlock Text="ДЕЙСТВИЕ" Style="{StaticResource Caption}"/>
-      <TextBlock Text="ОСНОВНАЯ" Margin="0,0,125,0" HorizontalAlignment="Right" Width="115" TextAlignment="Center" Style="{StaticResource Caption}"/>
-      <TextBlock Text="ВТОРАЯ" HorizontalAlignment="Right" Width="115" TextAlignment="Center" Style="{StaticResource Caption}"/>
+      <TextBlock Text="{DynamicResource Ui.Action}" Style="{StaticResource Caption}"/>
+      <TextBlock Text="{DynamicResource Ui.Primary}" Margin="0,0,125,0" HorizontalAlignment="Right" Width="115" TextAlignment="Center" Style="{StaticResource Caption}"/>
+      <TextBlock Text="{DynamicResource Ui.Secondary}" HorizontalAlignment="Right" Width="115" TextAlignment="Center" Style="{StaticResource Caption}"/>
      </Grid>
      <ScrollViewer Name="KeyScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto"><StackPanel Name="Bindings"/></ScrollViewer>
      <TextBlock Name="KeysHint" Grid.Row="4" Foreground="#B4CDD6" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"/>
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="5" VerticalAlignment="Bottom">
-      <Button Name="OptionsCancel" Padding="22,10" Content="Отмена"/>
-      <Button Name="OptionsApply" Background="#FFBD40" Foreground="#162027" Padding="34,10" Margin="12,0,0,0" Content="Применить"/>
+      <Button Name="OptionsCancel" Padding="22,10" Content="{DynamicResource Ui.Cancel}"/>
+      <Button Name="OptionsApply" Background="#FFBD40" Foreground="#162027" Padding="34,10" Margin="12,0,0,0" Content="{DynamicResource Ui.Apply}"/>
      </StackPanel>
     </Grid>
    </Grid>
@@ -292,48 +293,48 @@
     <Border Background="#10181E" BorderThickness="0,0,1,0" BorderBrush="#34434B">
      <Grid Margin="24,18,19,16">
       <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="50"/><RowDefinition Height="54"/><RowDefinition/></Grid.RowDefinitions>
-      <TextBlock Text="Выбор уровня" FontWeight="SemiBold" FontSize="25" VerticalAlignment="Center"/>
+      <TextBlock Text="{DynamicResource Ui.LevelSelect}" FontWeight="SemiBold" FontSize="25" VerticalAlignment="Center"/>
       <TextBlock Name="DevCount" Style="{StaticResource Caption}" Foreground="{StaticResource Ice}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
       <Border Grid.Row="1" Background="#1C2931" CornerRadius="5" BorderThickness="1" BorderBrush="#3B505A" Margin="0,5,0,4">
        <Grid>
         <Path Stroke="#83BCCB" StrokeThickness="1.8" Data="M12,6 A6,6 0 1 1 0,6 A6,6 0 1 1 12,6 M10,10 L16,16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0"/>
-        <TextBlock Name="DevPlaceholder" Text="Название, код карты или миссия" Margin="41,0" VerticalAlignment="Center" FontSize="14" Foreground="#95AAB4" IsHitTestVisible="False"/>
-        <TextBox Name="DevSearch" AutomationProperties.Name="Поиск уровня" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" MaxLength="64" FontSize="15" VerticalContentAlignment="Center" Margin="39,0"/>
-        <Button Name="DevClear" Content="×" FontSize="18" HorizontalAlignment="Right" ToolTip="Очистить поиск" Width="36"/>
+        <TextBlock Name="DevPlaceholder" Text="{DynamicResource Ui.LevelNameMapCodeOr}" Margin="41,0" VerticalAlignment="Center" FontSize="14" Foreground="#95AAB4" IsHitTestVisible="False"/>
+        <TextBox Name="DevSearch" AutomationProperties.Name="{DynamicResource Ui.SearchLevels}" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" MaxLength="64" FontSize="15" VerticalContentAlignment="Center" Margin="39,0"/>
+        <Button Name="DevClear" Content="×" FontSize="18" HorizontalAlignment="Right" ToolTip="{DynamicResource Ui.ClearSearch}" Width="36"/>
        </Grid>
       </Border>
-      <ComboBox Grid.Row="2" Name="DevCategory" AutomationProperties.Name="Раздел"/>
-      <ListBox Grid.Row="3" Name="DevList" Background="Transparent" BorderThickness="0" Margin="0,7,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Уровни"/>
-      <TextBlock Grid.Row="3" Name="DevEmpty" Text="Уровни не найдены" Foreground="#9DB8C6" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+      <ComboBox Grid.Row="2" Name="DevCategory" AutomationProperties.Name="{DynamicResource Ui.Section}"/>
+      <ListBox Grid.Row="3" Name="DevList" Background="Transparent" BorderThickness="0" Margin="0,7,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource Ui.Levels}"/>
+      <TextBlock Grid.Row="3" Name="DevEmpty" Text="{DynamicResource Ui.NoLevelsFound}" Foreground="#9DB8C6" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
      </Grid>
     </Border>
     <Rectangle Fill="{StaticResource Hazard}" Height="6" VerticalAlignment="Top"/>
     <Grid Name="DevDetails" Grid.Column="1" Margin="29,21,29,20">
      <Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition Height="51"/><RowDefinition Height="79"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition Height="50"/><RowDefinition/><RowDefinition Height="61"/></Grid.RowDefinitions>
      <TextBlock Name="DevCode" Style="{StaticResource Caption}" Foreground="{StaticResource Ice}" VerticalAlignment="Center"/>
-     <Button Name="DevReset" Content="Сбросить условия" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="7,2"/>
+     <Button Name="DevReset" Content="{DynamicResource Ui.ResetConditions}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="7,2"/>
      <TextBlock Grid.Row="1" Name="DevName" FontSize="27" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
      <Border Grid.Row="2" CornerRadius="5" Background="#10181D" Padding="16,9" Margin="0,0,0,4">
       <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="30"/><ColumnDefinition/></Grid.ColumnDefinitions>
-       <StackPanel VerticalAlignment="Center"><TextBlock Name="DevFirstLabel" Text="СТАРТ" Style="{StaticResource Caption}"/><TextBlock Name="DevFirst" FontFamily="Consolas" Foreground="#E2EEF4" FontSize="16" Margin="0,5,0,0"/></StackPanel>
+       <StackPanel VerticalAlignment="Center"><TextBlock Name="DevFirstLabel" Text="{DynamicResource Ui.Start}" Style="{StaticResource Caption}"/><TextBlock Name="DevFirst" FontFamily="Consolas" Foreground="#E2EEF4" FontSize="16" Margin="0,5,0,0"/></StackPanel>
        <Path Grid.Column="1" Data="M0,5H16 M11,0L16,5L11,10" Stroke="#6D909F" StrokeThickness="1.5" VerticalAlignment="Center"/>
-       <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Name="DevLastLabel" Text="ЗАВЕРШЕНИЕ" Style="{StaticResource Caption}"/><TextBlock Name="DevLast" FontFamily="Consolas" Foreground="#E2EEF4" FontSize="16" Margin="0,5,0,0"/></StackPanel>
+       <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Name="DevLastLabel" Text="{DynamicResource Ui.Completion}" Style="{StaticResource Caption}"/><TextBlock Name="DevLast" FontFamily="Consolas" Foreground="#E2EEF4" FontSize="16" Margin="0,5,0,0"/></StackPanel>
       </Grid>
      </Border>
-     <TextBlock Grid.Row="3" Text="УСЛОВИЯ ЗАПУСКА" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+     <TextBlock Grid.Row="3" Text="{DynamicResource Ui.StartingConditions}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
      <TextBlock Grid.Row="3" Name="DevMode" Foreground="#8CD8BF" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-     <TextBlock Grid.Row="4" Text="Герой" FontSize="16" VerticalAlignment="Center"/>
-     <ComboBox Grid.Row="4" Name="DevActor" Margin="191,0,0,0" AutomationProperties.Name="Герой"/>
-     <TextBlock Grid.Row="5" Text="Здоровье" FontSize="16" VerticalAlignment="Center"/>
-     <ComboBox Grid.Row="5" Name="DevHealth" Margin="191,0,0,0" AutomationProperties.Name="Начальное здоровье"/>
-     <TextBlock Grid.Row="6" Text="Лазер и заряд" FontSize="16" VerticalAlignment="Center"/>
-     <ComboBox Grid.Row="6" Name="DevLaser" Margin="191,0,0,0" AutomationProperties.Name="Способность и заряд"/>
-     <CheckBox Grid.Row="7" Name="DevSkip" Content="Пропускать видеоролики" ToolTip="Отключает видео на время запуска. Сюжетные сцены на движке остаются."/>
+     <TextBlock Grid.Row="4" Text="{DynamicResource Ui.Character}" FontSize="16" VerticalAlignment="Center"/>
+     <ComboBox Grid.Row="4" Name="DevActor" Margin="191,0,0,0" AutomationProperties.Name="{DynamicResource Ui.Character}"/>
+     <TextBlock Grid.Row="5" Text="{DynamicResource Ui.Health}" FontSize="16" VerticalAlignment="Center"/>
+     <ComboBox Grid.Row="5" Name="DevHealth" Margin="191,0,0,0" AutomationProperties.Name="{DynamicResource Ui.StartingHealth}"/>
+     <TextBlock Grid.Row="6" Text="{DynamicResource Ui.LaserAndCharge}" FontSize="16" VerticalAlignment="Center"/>
+     <ComboBox Grid.Row="6" Name="DevLaser" Margin="191,0,0,0" AutomationProperties.Name="{DynamicResource Ui.AbilityAndCharge}"/>
+     <CheckBox Grid.Row="7" Name="DevSkip" Content="{DynamicResource Ui.SkipVideos}" ToolTip="{DynamicResource Ui.SkipsVideosForThisSession}"/>
      <Border Grid.Row="8" Background="#1E2D34" CornerRadius="5" Margin="0,5,0,13" Padding="15,6">
       <TextBlock Name="DevNote" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" Foreground="#B9D5E0"/>
      </Border>
      <Button Grid.Row="9" Name="DevStart" Background="#FFC151" Foreground="#191D21" BorderBrush="#FFDB92">
-      <StackPanel Orientation="Horizontal"><Path Fill="#191D21" Data="M0,0L15,9L0,18Z" Margin="0,0,13,0" VerticalAlignment="Center"/><TextBlock Name="DevStartTitle" Text="ЗАПУСТИТЬ УРОВЕНЬ" FontSize="18" FontWeight="Bold"/></StackPanel>
+      <StackPanel Orientation="Horizontal"><Path Fill="#191D21" Data="M0,0L15,9L0,18Z" Margin="0,0,13,0" VerticalAlignment="Center"/><TextBlock Name="DevStartTitle" Text="{DynamicResource Ui.StartLevel}" FontSize="18" FontWeight="Bold"/></StackPanel>
      </Button>
     </Grid>
    </Grid>

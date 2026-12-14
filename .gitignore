@@ -18,10 +18,13 @@
 !/src/app/index.dat
 !/src/app/shaders.delta
 !/src/app/routes.txt
+!/src/app/language.tsv
+!/tests/Language.cs
 !/src/app/manifest.xml
 !/docs/
 !/docs/*.md
 !/docs/launcher.png
+!/docs/launcher-en.png
 !/download/
 !/download/WALL-E-Remastered-Setup.exe
 !/download/SHA256.txt

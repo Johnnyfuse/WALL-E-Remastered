@@ -24,7 +24,11 @@ internal sealed class Route {
     }
     internal static readonly string[] Actors={"","P_WALLE","P_WCLEAN","P_EVE","P_EVEW","P_WOFI","P_WA_EXT","P_WLIGHT","P_W_BLUE","P_W_BUTT"};
     internal static readonly string[] Names={"По сценарию","ВАЛЛ-И","ВАЛЛ-И · чистый","ЕВА","ЕВА и ВАЛЛ-И","ВАЛЛ-И · финал","ВАЛЛ-И · огнетушитель","ВАЛЛ-И · фонарь","ВАЛЛ-И · синий","ВАЛЛ-И · кнопка"};
-    internal static string Name(string actor){return Names[Array.IndexOf(Actors,actor)];}
+    internal static string Name(string actor){return Ui.T(Names[Array.IndexOf(Actors,actor)]);}
+    internal static string SearchNames(string actor){
+        var name=Names[Array.IndexOf(Actors,actor)];
+        return name+" "+Ui.En(name);
+    }
     internal static readonly Route[] All=Read();
     static Route[] Read(){
         using(var r=new StreamReader(Mod.Resource("routes"),Encoding.UTF8))
@@ -36,19 +40,19 @@ partial class Mod {
     static readonly Encoding ScriptEncoding=Encoding.GetEncoding(28591);
     static string ReadScript(int i){
         string p=Join(Game,ScriptNames[i]); Plain(p);
-        byte[] data=File.ReadAllBytes(p);Need(Hash(data)==ScriptHashes[i],"Изменён сценарий "+ScriptNames[i]+". Проверьте файлы игры.");return ScriptEncoding.GetString(data);
+        byte[] data=File.ReadAllBytes(p);Need(Hash(data)==ScriptHashes[i],Ui.T("Изменён сценарий ")+ScriptNames[i]+Ui.T(". Проверьте файлы игры."));return ScriptEncoding.GetString(data);
     }
     static int[] DecodeRoute(string code){
-        Need(Regex.IsMatch(code,@"\A[0-9]{1,2}(\.[0-9]{1,3}){4}\z"),"Неверный формат условий.");
+        Need(Regex.IsMatch(code,@"\A[0-9]{1,2}(\.[0-9]{1,3}){4}\z"),Ui.T("Неверный формат условий."));
         var a=code.Split('.').Select(n=>int.Parse(n,CultureInfo.InvariantCulture)).ToArray();
-        Need(a[0]<Route.All.Length&&a[1]<Route.Actors.Length&&a[2]<=100&&a[2]%5==0&&a[3]<=12&&a[4]<=1,"Недопустимые условия.");
+        Need(a[0]<Route.All.Length&&a[1]<Route.Actors.Length&&a[2]<=100&&a[2]%5==0&&a[3]<=12&&a[4]<=1,Ui.T("Недопустимые условия."));
         var m=Route.All[a[0]];
-        Need(a[1]==0||m.Allow(Route.Actors[a[1]]),"Эта модель несовместима с картой.");
+        Need(a[1]==0||m.Allow(Route.Actors[a[1]]),Ui.T("Эта модель несовместима с картой."));
         return a;
     }
     static string Substitute(string text,string pattern,string change){
         var re=new Regex(pattern,RegexOptions.Multiline|RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
-        Need(re.Matches(text).Count==1,"Структура сценария отличается от поддерживаемой сборки.");
+        Need(re.Matches(text).Count==1,Ui.T("Структура сценария отличается от поддерживаемой сборки."));
         return re.Replace(text,m=>change);
     }
     static byte[][] Compose(string code){
@@ -60,7 +64,7 @@ partial class Mod {
         string world=Join(Game,@"WORLD\"+r.Map+".DPC"),model=Join(Game,@"DATAS\"+actor+".DPC");
         Plain(world);Plain(model);
         ReadScript(5);
-        Need(File.Exists(world)&&File.Exists(model),"Не найдены ресурсы карты или героя.");
+        Need(File.Exists(world)&&File.Exists(model),Ui.T("Не найдены ресурсы карты или героя."));
         string user=ReadScript(0),init=ReadScript(1);
         string chapter=r.Chapter;
         if(a[1]+life+laser!=0||(chapter==""&&r.Category!=4)){

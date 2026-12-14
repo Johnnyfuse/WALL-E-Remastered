@@ -19,9 +19,9 @@ using System.Windows.Interop;
 using System.Windows.Shell;
 
 [assembly: AssemblyTitle("WALL-E Remastered")]
-[assembly: AssemblyDescription("Лаунчер графического мода для WALL-E")]
+[assembly: AssemblyDescription("Graphics mod launcher for WALL-E")]
 [assembly: AssemblyProduct("WALL-E Remastered")]
-[assembly: AssemblyVersion("0.23.2.0")]
+[assembly: AssemblyVersion("0.23.3.0")]
 partial class Launcher {
     const string AppName="WALL-E Remastered";
     static readonly string[] keys={"Shadows","Relief","Lamps","Volume","SSR","PBR","Temporal","Bounce","AO","TextureScale"};
@@ -69,8 +69,9 @@ partial class Launcher {
         using(var ui=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml")){
             w=(Window)XamlReader.Load(ui);
         }
+        Ui.Connect(w,ChangeLanguage);
         var edition=Mod.Bound(Mod.Game);
-        if(!edition.Steam)C<TextBlock>("Edition").Text=edition.Dvd?"ЗАПУСК С DVD  /  RU":"ПРЯМОЙ ЗАПУСК  /  PC";
+        if(!edition.Steam)C<TextBlock>("Edition").Text=edition.Dvd?Ui.T("ЗАПУСК С DVD  /  RU"):Ui.T("ПРЯМОЙ ЗАПУСК  /  PC");
         var rect=SystemParameters.WorkArea;
         double scale=Math.Min(1,Math.Min((rect.Width-16)/1060,(rect.Height-16)/680));
         w.Width=1060*scale;w.Height=680*scale;
@@ -81,7 +82,7 @@ partial class Launcher {
         C<Button>("Play").Click+=(s,e)=>Run(false);
         C<Button>("Recover").Click+=(s,e)=>Run(true);
         C<Button>("Reset").Click+=(s,e)=>{custom=(int[])defaults[2].Clone();Select(2);Changed();};
-        w.Closing+=(s,e)=>{if(buildingTextures){e.Cancel=true;return;}if(dirty&&!Save()&&MessageBox.Show(w,"Не удалось сохранить параметры. Закрыть без сохранения?",AppName,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)e.Cancel=true;};
+        w.Closing+=(s,e)=>{if(buildingTextures){e.Cancel=true;return;}if(dirty&&!Save()&&MessageBox.Show(w,Ui.T("Не удалось сохранить параметры. Закрыть без сохранения?"),AppName,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)e.Cancel=true;};
         w.Closed+=(s,e)=>{closed=true;saver.Stop();watch.Stop();};
         w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape&&!buildingTextures){
             if(C<ComboBox>("TextureScale").IsDropDownOpen)return;
@@ -102,15 +103,50 @@ partial class Launcher {
         OptionsSetup();
         saver.Tick+=(s,e)=>{saver.Stop();Save();};
         watch.Tick+=(s,e)=>Refresh();
-        if(!ok){warning=true;Status("Не удалось прочитать настройки. Выбран полный профиль.",true);}
+        if(!ok){warning=true;Status(Ui.T("Не удалось прочитать настройки. Выбран полный профиль."),true);}
         Refresh();
         w.Loaded+=(s,e)=>watch.Start();
     }
+    // Update labels without reloading the profile, workshop or registry.
+    static void ReplaceChoices(ComboBox box,string[] values){
+        int selected=box.SelectedIndex;
+        box.ItemsSource=values;
+        box.SelectedIndex=selected;
+    }
+    string[] ScaleLabels(){return new[]{Ui.T("×1   Оригинал"),Ui.T("×2   Баланс"),Ui.T("×3   Высокий"),Ui.T("×4   Максимум")};}
+    void ChangeLanguage(){
+        var edition=Mod.Bound(Mod.Game);
+        if(!edition.Steam)C<TextBlock>("Edition").Text=edition.Dvd?Ui.T("ЗАПУСК С DVD  /  RU"):Ui.T("ПРЯМОЙ ЗАПУСК  /  PC");
+        for(int i=0;i<6;i++){
+            var row=(Grid)C<Panel>("Rows").Children[i];
+            ((TextBlock)row.Children[0]).Text=Ui.T(captions[i]);
+            AutomationProperties.SetName(sliders[i],Ui.T(captions[i]));
+        }
+        updating=true;
+        ReplaceChoices(C<ComboBox>("TextureScale"),ScaleLabels());
+        updating=false;
+        C<TextBlock>("Hint").Text=Ui.T(profileTips[profile]);
+        var save=C<TextBlock>("SaveInfo");
+        if(save.Text.Length!=0)save.Text=dirty?(warning?Ui.T("Не сохранено"):Ui.T("Сохранение…")):Ui.T("Сохранено");
+        PackLabel();
+        for(int i=0;i<decals.Length;i++){
+            decals[i].ToolTip=Ui.T(labels[i]);
+            AutomationProperties.SetName(decals[i],Ui.T(labels[i]));
+        }
+        if(C<TextBlock>("Unavailable").Text.Length!=0)C<TextBlock>("Unavailable").Text=Ui.T("Модель недоступна\nПроверьте файлы игры");
+        UpdateUnit();
+        C<Button>("DevSwitch").Content=DeveloperOpen?Ui.T("‹   Назад к настройкам"):Ui.T("‹/›   Разработчик");
+        C<Button>("GameSwitch").Content=OptionsOpen?Ui.T("‹   Назад к графике"):Ui.T("Настройки игры");
+        LocalizeOptions();
+        LocalizeRoutes();
+        Refresh();
+    }
+
     void Tooltip(FrameworkElement row,int i){
-        row.MouseEnter+=(s,e)=>C<TextBlock>("Hint").Text=tips[i];
-        row.MouseLeave+=(s,e)=>C<TextBlock>("Hint").Text=profileTips[profile];
-        row.GotKeyboardFocus+=(s,e)=>C<TextBlock>("Hint").Text=tips[i];
-        row.LostKeyboardFocus+=(s,e)=>C<TextBlock>("Hint").Text=profileTips[profile];
+        row.MouseEnter+=(s,e)=>C<TextBlock>("Hint").Text=Ui.T(tips[i]);
+        row.MouseLeave+=(s,e)=>C<TextBlock>("Hint").Text=Ui.T(profileTips[profile]);
+        row.GotKeyboardFocus+=(s,e)=>C<TextBlock>("Hint").Text=Ui.T(tips[i]);
+        row.LostKeyboardFocus+=(s,e)=>C<TextBlock>("Hint").Text=Ui.T(profileTips[profile]);
     }
     void MakeRows(){
         for(int i=0;i<6;i++){
@@ -118,9 +154,9 @@ partial class Launcher {
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(190)});
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(73)});
-            var label=new TextBlock {Text=captions[i], FontSize=15,VerticalAlignment=VerticalAlignment.Center};
+            var label=new TextBlock {Text=Ui.T(captions[i]), FontSize=15,VerticalAlignment=VerticalAlignment.Center};
             var slider=sliders[i]=new Slider();
-            AutomationProperties.SetName(slider,captions[i]);Grid.SetColumn(slider,1);
+            AutomationProperties.SetName(slider,Ui.T(captions[i]));Grid.SetColumn(slider,1);
             var number=numbers[i]=new TextBlock {FontFamily=new FontFamily("Consolas"),FontWeight=FontWeights.Bold,FontSize=15,Foreground=Brush("#98E2EF"),VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Right};
             Grid.SetColumn(number,2);grid.Children.Add(label);grid.Children.Add(slider);grid.Children.Add(number);
             C<Panel>("Rows").Children.Add(grid);
@@ -129,7 +165,7 @@ partial class Launcher {
             Tooltip(grid,i);
         }
         var scale=C<ComboBox>("TextureScale");
-        scale.ItemsSource=new[]{"×1   Оригинал","×2   Баланс","×3   Высокий","×4   Максимум"};
+        scale.ItemsSource=ScaleLabels();
         scale.SelectionChanged+=(s,e)=>{if(!updating&&scale.SelectedIndex>=0)Edit(9);};
         Tooltip(scale,9);
         for(int i=0;i<3;i++){
@@ -152,16 +188,16 @@ partial class Launcher {
         for(int k=0;k<6;k++)sliders[k].Value=values[k];
         C<ComboBox>("TextureScale").SelectedIndex=values[9]-1;
         for(int k=0;k<3;k++)checks[k].IsChecked=values[6+k]!=0;
-        Sync();C<TextBlock>("Hint").Text=profileTips[i];updating=false;
+        Sync();C<TextBlock>("Hint").Text=Ui.T(profileTips[i]);updating=false;
     }
     void Edit(int i){
         updating=true;
         if(profile!=3)custom=(int[])defaults[profile].Clone();
         custom[i]=i==9?C<ComboBox>("TextureScale").SelectedIndex+1:i<6?(int)Math.Round(sliders[i].Value):(checks[i-6].IsChecked==true?1:0);
         profile=3;tabs[3].IsChecked=true;
-        Sync();C<TextBlock>("Hint").Text=tips[i];updating=false;Changed();
+        Sync();C<TextBlock>("Hint").Text=Ui.T(tips[i]);updating=false;Changed();
     }
-    void Changed(){dirty=true;warning=false;C<TextBlock>("SaveInfo").Text="Сохранение…";saver.Stop();saver.Start();}
+    void Changed(){dirty=true;warning=false;C<TextBlock>("SaveInfo").Text=Ui.T("Сохранение…");saver.Stop();saver.Start();}
     bool LoadSettings(){
         if(!File.Exists(settings))return true;
         try{
@@ -203,10 +239,10 @@ partial class Launcher {
         try{
             File.WriteAllText(temp,text.ToString(),Encoding.ASCII);
             if(File.Exists(settings))File.Replace(temp,settings,null);else File.Move(temp,settings);
-            C<TextBlock>("SaveInfo").Text="Сохранено";dirty=false;return true;
+            C<TextBlock>("SaveInfo").Text=Ui.T("Сохранено");dirty=false;return true;
         }catch(Exception ex){
             try{File.Delete(temp);}catch{}
-            warning=true;C<TextBlock>("SaveInfo").Text="Не сохранено";Status("Не удалось сохранить параметры. "+ex.Message,true);return false;
+            warning=true;C<TextBlock>("SaveInfo").Text=Ui.T("Не сохранено");Status(Ui.T("Не удалось сохранить параметры. ")+ex.Message,true);return false;
         }
     }
     void Status(string value,bool alert){
@@ -221,6 +257,7 @@ partial class Launcher {
     bool Pending(){return Directory.Exists(Mod.Active);}
     void Refresh(){
         if(buildingTextures)return;
+        C<Button>("UiLanguage").IsEnabled=!waiting;
         bool game=GameRunning();
         bool deps=File.Exists(runner);
         bool ready=deps&&File.Exists(Path.Combine(Mod.Game,"WALL-E.exe"))&&File.Exists(Path.Combine(work,"WalleSoft.dll"))&&File.Exists(Path.Combine(work,"surfaces.bin"));
@@ -229,18 +266,18 @@ partial class Launcher {
         C<Button>("TextureInstall").IsEnabled=!waiting&&!game&&!pending&&ready;
         C<Button>("GameSwitch").IsEnabled=!waiting&&!game&&!pending&&!SetupActive();
         C<Button>("DevStart").IsEnabled=current!=null&&C<Button>("Play").IsEnabled;
-        C<TextBlock>("DevStartTitle").Text=game?"В ИГРЕ":waiting?"ПОДОЖДИТЕ…":"ЗАПУСТИТЬ УРОВЕНЬ";
+        C<TextBlock>("DevStartTitle").Text=game?Ui.T("В ИГРЕ"):waiting?Ui.T("ПОДОЖДИТЕ…"):Ui.T("ЗАПУСТИТЬ УРОВЕНЬ");
         C<Button>("Recover").IsEnabled=!waiting&&!game&&deps;
         C<Grid>("Controls").IsEnabled=!waiting;
-        C<TextBlock>("PlayTitle").Text=game?"В ИГРЕ":waiting?(recovering?"ВОЗВРАТ…":"ЗАПУСК…"):"ИГРАТЬ";
+        C<TextBlock>("PlayTitle").Text=game?Ui.T("В ИГРЕ"):waiting?(recovering?Ui.T("ВОЗВРАТ…"):Ui.T("ЗАПУСК…")):Ui.T("ИГРАТЬ");
         if(waiting){
             if(game)seenGame=true;
-            Status(recovering?"Восстанавливаем файлы…":game?"Игра запущена. Окно лаунчера можно закрыть.":seenGame?"Возвращаем исходные файлы…":"Проверяем файлы и запускаем игру…",false);
+            Status(recovering?Ui.T("Восстанавливаем файлы…"):game?Ui.T("Игра запущена. Окно лаунчера можно закрыть."):seenGame?Ui.T("Возвращаем исходные файлы…"):Ui.T("Проверяем файлы и запускаем игру…"),false);
         }else if(!warning){
-            if(game)Status("WALL-E уже запущена. Изменения вступят в силу при следующем запуске.",false);
-            else if(!ready)Status("Не найдена игра или компоненты мода. Запустите установщик повторно.",true);
-            else if(pending)Status("Остались временные файлы. Запустите восстановление.",true);
-            else Status("Готово к запуску",false);
+            if(game)Status(Ui.T("WALL-E уже запущена. Изменения вступят в силу при следующем запуске."),false);
+            else if(!ready)Status(Ui.T("Не найдена игра или компоненты мода. Запустите установщик повторно."),true);
+            else if(pending)Status(Ui.T("Остались временные файлы. Запустите восстановление."),true);
+            else Status(Ui.T("Готово к запуску"),false);
         }
     }
     void Run(bool restore,string route=null){
@@ -260,9 +297,9 @@ partial class Launcher {
     }
     void Finish(int code){
         waiting=false;warning=true;Refresh();
-        if(code==0)Status(recovering?"Проверка завершена. Временные файлы убраны.":"Игра закрыта. Исходные файлы восстановлены.",false);
+        if(code==0)Status(recovering?Ui.T("Проверка завершена. Временные файлы убраны."):Ui.T("Игра закрыта. Исходные файлы восстановлены."),false);
         else{
-            string msg="Не удалось завершить запуск. Проверьте исходную игру и журнал сеанса.";
+            string msg=Ui.T("Не удалось завершить запуск. Проверьте исходную игру и журнал сеанса.");
             try{
                 string line=File.ReadLines(Path.Combine(Path.GetDirectoryName(settings),"session-status.log")).LastOrDefault(x=>x.Contains("ERROR "));
                 if(!String.IsNullOrEmpty(line))msg=line.Substring(line.IndexOf("ERROR ")+6);
@@ -282,7 +319,7 @@ partial class Launcher {
 #else
             bool first;
             using(var guard=new Mutex(true,@"Local\WALLE_Remastered_Launcher_012",out first)){
-                if(!first){MessageBox.Show("Лаунчер уже открыт.",AppName);return 0;}
+                if(!first){MessageBox.Show(Ui.T("Лаунчер уже открыт."),AppName);return 0;}
                 var path=Mod.Root;
                 var ui=new Launcher(path,Mod.Settings);
                 return app.Run(ui.w);
@@ -292,7 +329,7 @@ partial class Launcher {
 #if QA
             Console.Error.WriteLine(ex.ToString());
 #else
-            MessageBox.Show("Не удалось открыть лаунчер. "+ex.GetBaseException().Message,AppName,MessageBoxButton.OK,MessageBoxImage.Warning);
+            MessageBox.Show(Ui.T("Не удалось открыть лаунчер. ")+ex.GetBaseException().Message,AppName,MessageBoxButton.OK,MessageBoxImage.Warning);
 #endif
             return 1;
         }

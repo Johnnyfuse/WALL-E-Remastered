@@ -70,9 +70,9 @@ partial class Launcher {
         return "Controls0"+player+@"\Control.0"+group+"."+row.ToString("00")+(slot==0?".Primary":".Secondary");
     }
     static string[] Actions(int group){
-        if(group==0)return new[]{"Влево","Вправо","Вперёд","Назад","Камера влево","Камера вправо","Камера вверх","Камера вниз","Пауза","Задачи","Действие","Прыжок","Сложиться в куб","Лазер","Интерфейс","Вид от первого лица","Привлечь робота"};
-        if(group==1)return new[]{"Действие в гонке"};
-        return new[]{"Вверх","Вниз","Вправо","Влево","Выбор","Назад","Доп. действие"};
+        if(group==0)return new[]{Ui.T("Влево"),Ui.T("Вправо"),Ui.T("Вперёд"),Ui.T("Назад"),Ui.T("Камера влево"),Ui.T("Камера вправо"),Ui.T("Камера вверх"),Ui.T("Камера вниз"),Ui.T("Пауза"),Ui.T("Задачи"),Ui.T("Действие"),Ui.T("Прыжок"),Ui.T("Сложиться в куб"),Ui.T("Лазер"),Ui.T("Интерфейс"),Ui.T("Вид от первого лица"),Ui.T("Привлечь робота")};
+        if(group==1)return new[]{Ui.T("Действие в гонке")};
+        return new[]{Ui.T("Вверх"),Ui.T("Вниз"),Ui.T("Вправо"),Ui.T("Влево"),Ui.T("Выбор"),Ui.T("Назад"),Ui.T("Доп. действие")};
     }
     static int? ReadValue(RegistryKey root,string key){
         string[] parts=key.Split('\\');
@@ -87,7 +87,7 @@ partial class Launcher {
     static int CommitOptions(RegistryKey root,Dictionary<string,int> before,Dictionary<string,int> after){
         var changed=before.Keys.Where(k=>before[k]!=after[k]).ToArray();
         foreach(string k in changed)
-            if(ReadValue(root,k)!=before[k])throw new IOException("Настройки изменились. Открой раздел заново.");
+            if(ReadValue(root,k)!=before[k])throw new IOException(Ui.T("Настройки изменились. Открой раздел заново."));
         var done=new Stack<string>();
         try{
             foreach(string k in changed){SetValue(root,k,after[k]);done.Push(k);}
@@ -103,17 +103,17 @@ partial class Launcher {
         C<Button>("OptionsCancel").Click+=(s,e)=>OptionsBack();
         C<Button>("OptionsApply").Click+=(s,e)=>{
             try{
-                if(GameRunning()||Pending()||SetupActive())throw new IOException("Сначала закрой игру и GameSetup.");
-                if(video.Any(v=>v.SelectedIndex<0))throw new IOException("Выбери разрешение и сглаживание для этой видеокарты.");
+                if(GameRunning()||Pending()||SetupActive())throw new IOException(Ui.T("Сначала закрой игру и GameSetup."));
+                if(video.Any(v=>v.SelectedIndex<0))throw new IOException(Ui.T("Выбери разрешение и сглаживание для этой видеокарты."));
                 using(var root=Registry.CurrentUser.OpenSubKey(RegistryPath,true)){
-                    if(root==null)throw new IOException("Сначала выполни настройку в GameSetup.");
+                    if(root==null)throw new IOException(Ui.T("Сначала выполни настройку в GameSetup."));
                     CommitOptions(root,initial,draft);
                 }
-                OptionsBack();Status("Настройки игры сохранены.",false);
+                OptionsBack();Status(Ui.T("Настройки игры сохранены."),false);
             }catch(Exception ex){Hint(ex.Message);}
         };
         C<Button>("NativeSetup").Click+=(s,e)=>{
-            if(MessageBox.Show(w,"GameSetup может изменить разрешение даже при выходе без сохранения. Несохранённый выбор в этом разделе будет отменён. Открыть GameSetup?","Настройки игры",MessageBoxButton.YesNo,MessageBoxImage.Information)!=MessageBoxResult.Yes)return;
+            if(MessageBox.Show(w,Ui.T("GameSetup может изменить разрешение даже при выходе без сохранения. Несохранённый выбор в этом разделе будет отменён. Открыть GameSetup?"),Ui.T("Настройки игры"),MessageBoxButton.YesNo,MessageBoxImage.Information)!=MessageBoxResult.Yes)return;
             try{
                 if(GameRunning()||Pending()||SetupActive())return;
                 using(var p=Process.Start(new ProcessStartInfo(Path.Combine(Mod.Game,"GameSetup.exe")){WorkingDirectory=Mod.Game,UseShellExecute=false})){ }
@@ -121,7 +121,7 @@ partial class Launcher {
             }catch(Exception ex){Hint(ex.Message);}
         };
         video[0]=C<ComboBox>("VideoAdapter");
-        string[] labels={"Разрешение","Сглаживание","Качество текстур","Фильтрация","Анизотропия"};
+        string[] labels=OptionLabels();
         for(int i=1;i<6;i++){
             var grid=new Grid();
             grid.Children.Add(new TextBlock{Text=labels[i-1],FontSize=15,VerticalAlignment=VerticalAlignment.Center});
@@ -140,9 +140,9 @@ partial class Launcher {
             };
         }
         var player=C<ComboBox>("Player");var ctx=C<ComboBox>("Context");
-        player.ItemsSource=new[]{"Игрок 1","Игрок 2"};ctx.ItemsSource=new[]{"Общее","Гонки","Меню"};
+        player.ItemsSource=new[]{Ui.T("Игрок 1"),Ui.T("Игрок 2")};ctx.ItemsSource=new[]{Ui.T("Общее"),Ui.T("Гонки"),Ui.T("Меню")};
         player.SelectedIndex=ctx.SelectedIndex=0;
-        player.SelectionChanged+=(s,e)=>ShowKeys();ctx.SelectionChanged+=(s,e)=>ShowKeys();
+        player.SelectionChanged+=(s,e)=>{if(!filling)ShowKeys();};ctx.SelectionChanged+=(s,e)=>{if(!filling)ShowKeys();};
     }
     static bool SetupActive(){
         var ps=Process.GetProcessesByName("GameSetup");
@@ -157,7 +157,7 @@ partial class Launcher {
     void Choices(int i,IEnumerable<int> values,Func<int,string> label,bool preserve){
         var options=values.Distinct().ToDictionary(k=>k,label);
         int current=draft[Video[i]];
-        if(preserve&&!options.ContainsKey(current))options.Add(current,"Текущее · "+label(current));
+        if(preserve&&!options.ContainsKey(current))options.Add(current,Ui.T("Текущее · ")+label(current));
         video[i].ItemsSource=options.Select(v=>new Choice{Key=v.Key,Value=v.Value}).ToArray();
         video[i].SelectedValue=current;
     }
@@ -166,11 +166,36 @@ partial class Launcher {
         var card=cards.FirstOrDefault(c=>c.Id==draft[Video[0]]);
         if(card==null){filling=false;return;}
         Choices(1,card.Modes.OrderByDescending(v=>v),v=>(v&65535)+" × "+((uint)v>>16),preserve);
-        Choices(2,card.Samples,v=>v==0?"Выкл.":v+"×",preserve);
+        Choices(2,card.Samples,v=>v==0?Ui.T("Выкл."):v+"×",preserve);
         Choices(5,new[]{1,2,4,8,16}.Where(v=>v<=card.MaxAniso),v=>v+"×",preserve);
         video[5].IsEnabled=draft[Video[4]]==2;
         if(video[5].SelectedIndex<0){video[5].SelectedIndex=0;draft[Video[5]]=1;}
         filling=false;
+    }
+    string[] OptionLabels(){return new[]{Ui.T("Разрешение"),Ui.T("Сглаживание"),Ui.T("Качество текстур"),Ui.T("Фильтрация"),Ui.T("Анизотропия")};}
+    void LocalizeOptions(){
+        var names=OptionLabels();
+        for(int i=1;i<6;i++){
+            var row=(Grid)C<Panel>("OptionsRows").Children[i-1];
+            ((TextBlock)row.Children[0]).Text=names[i-1];
+            AutomationProperties.SetName(video[i],names[i-1]);
+        }
+        filling=true;
+        try{
+            ReplaceChoices(C<ComboBox>("Player"),new[]{Ui.T("Игрок 1"),Ui.T("Игрок 2")});
+            ReplaceChoices(C<ComboBox>("Context"),new[]{Ui.T("Общее"),Ui.T("Гонки"),Ui.T("Меню")});
+            if(!OptionsOpen)return;
+            if(!C<Button>("OptionsApply").IsEnabled){ShowOptions();return;}
+            FillChoices();
+            ShowKeys();
+        }finally{filling=false;}
+    }
+
+    void FillChoices(){
+        Choices(0,cards.Select(c=>c.Id),n=>cards.First(c=>c.Id==n).Name,true);
+        Choices(3,new[]{0,1},n=>n==0?Ui.T("Высокое"):n==1?Ui.T("Низкое"):n.ToString(),true);
+        Choices(4,new[]{0,1,2},n=>n==0?Ui.T("Билинейная"):n==1?Ui.T("Трилинейная"):n==2?Ui.T("Анизотропная"):n.ToString(),true);
+        FillAdapter(true);
     }
     void ShowOptions(){
         if(GameRunning()||Pending()||waiting||SetupActive())return;
@@ -178,7 +203,7 @@ partial class Launcher {
         C<Grid>("HomePanel").Visibility=Visibility.Collapsed;
         C<Grid>("OptionsPanel").Visibility=Visibility.Visible;
         C<Button>("DevSwitch").IsEnabled=false;
-        C<Button>("GameSwitch").Content="‹   Назад к графике";
+        C<Button>("GameSwitch").Content=Ui.T("‹   Назад к графике");
         C<Button>("NativeSetup").IsEnabled=File.Exists(Path.Combine(Mod.Game,"GameSetup.exe"));
         initial.Clear();draft.Clear();filling=true;
         C<Button>("OptionsApply").IsEnabled=false;
@@ -186,10 +211,10 @@ partial class Launcher {
         C<Panel>("Bindings").Children.Clear();
         try{
             using(var root=Registry.CurrentUser.OpenSubKey(RegistryPath)){
-                if(root==null)throw new IOException("Сначала открой GameSetup и сохрани настройки.");
+                if(root==null)throw new IOException(Ui.T("Сначала открой GameSetup и сохрани настройки."));
                 foreach(var key in Video){
                     var v=ReadValue(root,key);
-                    if(!v.HasValue)throw new IOException("Нет настроек видео. Выполни настройку в GameSetup.");
+                    if(!v.HasValue)throw new IOException(Ui.T("Нет настроек видео. Выполни настройку в GameSetup."));
                     initial[key]=v.Value;
                 }
                 for(int p=0;p<2;p++)for(int g=0;g<3;g++)for(int j=0;j<Actions(g).Length;j++)for(int k=0;k<2;k++){
@@ -199,11 +224,8 @@ partial class Launcher {
             }
             foreach(var pair in initial)draft.Add(pair.Key,pair.Value);
             cards=VideoCard.Read();
-            if(!cards.Any(c=>c.Id==draft[Video[0]]))throw new IOException("Видеокарта недоступна. Выбери её в GameSetup.");
-            Choices(0,cards.Select(c=>c.Id),n=>cards.First(c=>c.Id==n).Name,true);
-            Choices(3,new[]{0,1},n=>n==0?"Высокое":n==1?"Низкое":n.ToString(),true);
-            Choices(4,new[]{0,1,2},n=>n==0?"Билинейная":n==1?"Трилинейная":n==2?"Анизотропная":n.ToString(),true);
-            FillAdapter(true);ShowKeys();
+            if(!cards.Any(c=>c.Id==draft[Video[0]]))throw new IOException(Ui.T("Видеокарта недоступна. Выбери её в GameSetup."));
+            FillChoices();ShowKeys();
             C<Button>("OptionsApply").IsEnabled=true;
         }catch(Exception ex){Hint(ex.Message);}
         finally{filling=false;}
@@ -212,7 +234,7 @@ partial class Launcher {
         C<Grid>("OptionsPanel").Visibility=Visibility.Collapsed;
         C<Grid>("HomePanel").Visibility=Visibility.Visible;
         C<Button>("DevSwitch").IsEnabled=true;
-        C<Button>("GameSwitch").Content="Настройки игры";
+        C<Button>("GameSwitch").Content=Ui.T("Настройки игры");
         C<Button>("GameSwitch").Focus();Refresh();
     }
     void Hint(string text){C<TextBlock>("KeysHint").Text=text;}
@@ -233,15 +255,15 @@ partial class Launcher {
     }
     static string KeyText(int value){
         if(value==65533)return "—";
-        if((value&65535)!=65535)return "Устройство";
+        if((value&65535)!=65535)return Ui.T("Устройство");
         foreach(var kv in Scan)if(kv.Value==(value>>16))return kv.Key.ToString();
-        return "Код "+(value>>16);
+        return Ui.T("Код ")+(value>>16);
     }
     void ShowKeys(){
         int player=C<ComboBox>("Player").SelectedIndex,group=C<ComboBox>("Context").SelectedIndex;
         var rows=C<Panel>("Bindings");rows.Children.Clear();
         C<ScrollViewer>("KeyScroll").ScrollToTop();
-        Hint("Нажми на назначение, затем на клавишу. Backspace очистит ячейку. Для мыши и геймпада открой GameSetup.");
+        Hint(Ui.T("Нажми на назначение, затем на клавишу. Backspace очистит ячейку. Для мыши и геймпада открой GameSetup."));
         var actions=Actions(group);
         for(int j=0;j<actions.Length;j++){
             var line=new Grid{Height=40,Margin=new Thickness(0,0,3,0)};
@@ -252,21 +274,21 @@ partial class Launcher {
                 var b=new Button{Content=KeyText(draft[key]),Width=115,FontSize=13,Padding=new Thickness(2),
                     Margin=new Thickness(0,2,k==0?125:0,2),HorizontalAlignment=HorizontalAlignment.Right,
                     BorderBrush=Brush("#374D58"),Background=Brush("#101B21"),Foreground=Brush("#92DDEB")};
-                AutomationProperties.SetName(b,actions[j]+(k==0?" основная":" вторая"));
+                AutomationProperties.SetName(b,actions[j]+(k==0?Ui.T(" основная"):Ui.T(" вторая")));
                 bool capture=false;
-                b.Click+=(s,e)=>{capture=true;b.Focus();b.Content="Нажми…";};
+                b.Click+=(s,e)=>{capture=true;b.Focus();b.Content=Ui.T("Нажми…");};
                 b.LostKeyboardFocus+=(s,e)=>{capture=false;if(draft.ContainsKey(key))b.Content=KeyText(draft[key]);};
                 b.PreviewKeyDown+=(s,e)=>{
                     if(!capture||e.Key==Key.Escape||e.Key==Key.System)return;
                     e.Handled=true;
                     int scan;
-                    if(e.Key!=Key.Back&&!Scan.ContainsKey(e.Key)){Hint("Эту клавишу можно настроить через GameSetup.");return;}
+                    if(e.Key!=Key.Back&&!Scan.ContainsKey(e.Key)){Hint(Ui.T("Эту клавишу можно настроить через GameSetup."));return;}
                     scan=e.Key==Key.Back?65533:(Scan[e.Key]<<16)|65535;
                     if(scan!=65533&&draft.Any(p=>p.Key!=key&&p.Key.StartsWith(key.Substring(0,key.LastIndexOf('.',key.LastIndexOf('.')-1)+1))&&p.Value==scan)){
-                        Hint("Клавиша уже занята. Сначала освободи её с помощью Backspace.");return;
+                        Hint(Ui.T("Клавиша уже занята. Сначала освободи её с помощью Backspace."));return;
                     }
                     draft[key]=scan;capture=false;b.Content=KeyText(scan);
-                    Hint("Изменения вступят в силу после нажатия «Применить».");
+                    Hint(Ui.T("Изменения вступят в силу после нажатия «Применить»."));
                 };
                 line.Children.Add(b);
             }

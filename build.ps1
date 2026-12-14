@@ -28,6 +28,7 @@ try {
         "/win32manifest:$app\manifest.xml","/win32icon:$app\Mark.ico",
         "/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\PresentationFramework.dll",
         "/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",
+        "/resource:$app\language.tsv,language.tsv","$app\Ui.cs",
         "/resource:$app\shaders.delta,patch","$app\Core.cs","$app\Edition.cs",'LocalHashes.cs')
     & $compiler /out:WALL-E-Launcher.exe @common '/resource:TextureBuilder.exe,textureBuilder' "/resource:$app\Main.xaml,Main.xaml" "$app\Launcher.cs" "$app\Workshop.cs" "$app\Models.cs" "$app\Session.cs" "$app\Developer.cs" "$app\GameOptions.cs" "$app\TextureSetup.cs" "$app\Routes.cs" "$app\DevHashes.cs" "/resource:$app\routes.txt,routes"
     if ($LASTEXITCODE) { throw 'Launcher compilation failed.' }

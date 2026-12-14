@@ -29,10 +29,10 @@ partial class Launcher {
         }catch(FormatException){}
     }
     void Import(){
-        var dlg=new Microsoft.Win32.OpenFileDialog {Title="Наклейка для "+(hero==0?"ВАЛЛ-И":"ЕВЫ"),Filter="Изображение PNG|*.png",CheckFileExists=true};
+        var dlg=new Microsoft.Win32.OpenFileDialog {Title=Ui.T("Наклейка для ")+(hero==0?Ui.T("ВАЛЛ-И"):Ui.T("ЕВЫ")),Filter=Ui.T("Изображение PNG|*.png"),CheckFileExists=true};
         if(dlg.ShowDialog(w)!=true)return;
         try{LoadPng(dlg.FileName);}catch(Exception){
-            MessageBox.Show(w,"Выберите PNG до 8 МБ и 4096 × 4096 пикселей с видимым рисунком.",AppName,MessageBoxButton.OK,MessageBoxImage.Warning);
+            MessageBox.Show(w,Ui.T("Выберите PNG до 8 МБ и 4096 × 4096 пикселей с видимым рисунком."),AppName,MessageBoxButton.OK,MessageBoxImage.Warning);
         }
     }
     void LoadPng(string path){
@@ -191,13 +191,13 @@ partial class Launcher {
         scene.Children.Add(new ModelVisual3D{Content=lights});scene.Children.Add(unit);
         for(int j=0;j<7;j++){
             int k=j;if(j<6)art[k]=Artwork(k);
-            var b=decals[k]=new Button{Margin=new Thickness(3,2,3,2),Padding=new Thickness(4),ToolTip=labels[k],Content=new Image{Source=art[k],Height=35,Width=35}};
-            AutomationProperties.SetName(b,labels[k]);w.RegisterName("Decal"+j,b);
+            var b=decals[k]=new Button{Margin=new Thickness(3,2,3,2),Padding=new Thickness(4),ToolTip=Ui.T(labels[k]),Content=new Image{Source=art[k],Height=35,Width=35}};
+            AutomationProperties.SetName(b,Ui.T(labels[k]));w.RegisterName("Decal"+j,b);
             b.Click+=(s,e)=>{if(k==6&&customArt[hero]==null){Import();return;}if(k!=0)FaceSticker();sticker[hero]=k;UpdateUnit();Changed();};
             C<System.Windows.Controls.Primitives.UniformGrid>("Stickers").Children.Add(b);
         }
         C<Button>("Import").Click+=(s,e)=>Import();
-                try{LoadModels();}catch(Exception ex){Console.WriteLine(ex);C<TextBlock>("Unavailable").Text="Модель недоступна\nПроверьте файлы игры";C<Grid>("Orbit").ToolTip=ex.Message;}
+                try{LoadModels();}catch(Exception ex){Console.WriteLine(ex);C<TextBlock>("Unavailable").Text=Ui.T("Модель недоступна\nПроверьте файлы игры");C<Grid>("Orbit").ToolTip=ex.Message;}
         for(int j=0;j<2;j++){
             int k=j;
             C<RadioButton>("Unit"+k).Checked+=(s,e)=>{if(loading)return;hero=k;ResetView();UpdateUnit();Changed();};
@@ -233,12 +233,12 @@ partial class Launcher {
         loading=true;
         art[6]=customArt[hero];
         decals[6].Content=art[6]==null?(object)new TextBlock{Text="+",FontSize=26,Foreground=Brush("#83E2EE")} :new Image{Source=art[6],Width=35,Height=35};
-        decals[6].ToolTip=art[6]==null?"Загрузить PNG":"Свой PNG";
+        decals[6].ToolTip=art[6]==null?Ui.T("Загрузить PNG"):Ui.T("Свой PNG");
         
         int k=sticker[hero];bool rear=side[hero]==1;
         C<RadioButton>("Unit"+hero).IsChecked=true;C<RadioButton>(rear?"Back":"Front").IsChecked=true;
         C<Slider>("Scale").Value=size[hero];C<Slider>("Scale").IsEnabled=k!=0;C<Slider>("Scale").Opacity=k==0?.45:1;
-        C<TextBlock>("StickerName").Text=labels[k]+(k==0?"":"  ·  "+size[hero]+" %");
+        C<TextBlock>("StickerName").Text=Ui.T(labels[k])+(k==0?"":"  ·  "+size[hero]+" %");
         for(int j=0;j<7;j++){
             decals[j].BorderBrush=Brush(k==j?"#FFC04E":"#34464F");
             decals[j].Background=Brush(k==j?"#413322":"#19272E");

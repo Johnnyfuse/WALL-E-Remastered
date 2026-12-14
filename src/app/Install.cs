@@ -20,7 +20,7 @@ partial class Mod {
         foreach(var p in new[]{path,Join(path,"WALL-E"),Join(path,@"steamapps\common\WALL E\WALL-E"),Join(path,@"WALL E\WALL-E")}){
             if(File.Exists(Join(p,"WALL-E.exe")))return p;
         }
-        throw new IOException("Выберите папку WALL E или папку с WALL-E.exe.");
+        throw new IOException(Ui.T("Выберите папку WALL E или папку с WALL-E.exe."));
     }
     internal static string Detect(){
         var roots=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -53,7 +53,7 @@ partial class Mod {
         string id=Join(target,Marker);
         if(!File.Exists(id))return false;
         string version=File.ReadAllText(id).Trim();
-        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.[012])\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
+        return Regex.IsMatch(version,@"\AWALL-E Remastered \| (331750|DVD-RU|PC) \| 0\.(19\.1|20\.0|21\.0|22\.0|23\.[0123])\z") || version=="WALL-E Remastered | 331750 | 0.14.0" || version=="WALL-E Remastered | 331750 | 0.14.1" || version=="WALL-E Remastered | 331750 | 0.15.0" || version=="WALL-E Remastered | 331750 | 0.16.0" || version=="WALL-E Remastered | 331750 | 0.17.0" || version=="WALL-E Remastered | 331750 | 0.18.0" || version=="WALL-E Remastered | 331750 | 0.19.0" || version=="WALL-E Remastered | DVD-RU | 0.19.0";
     }
     // Only the three unused font slots changed. The header and all
     // drawable texture offsets are identical to the 0.23.0 pack.
@@ -63,22 +63,22 @@ partial class Mod {
         Plain(p);
         using(var f=File.OpenRead(p))using(var r=new BinaryReader(f)){
             Need(f.Length==8147917840L&&System.Text.Encoding.ASCII.GetString(r.ReadBytes(14))=="WALLE-RGB4-023",
-                "Не удалось распознать Textures4.bin. Сохраните этот файл вне папки мода и повторите попытку.");
+                Ui.T("Не удалось распознать Textures4.bin. Сохраните этот файл вне папки мода и повторите попытку."));
         }
         return true;
     }
     internal static void CheckContents(string dir){
-        Plain(dir);Need(Ours(dir),"В папке Remastered уже есть другие файлы. Выберите исходную папку игры.");
-        Need(!Directory.Exists(Join(dir,"Session")),"Сначала нажмите «Восстановить файлы» в лаунчере и закройте его.");
+        Plain(dir);Need(Ours(dir),Ui.T("В папке Remastered уже есть другие файлы. Выберите исходную папку игры."));
+        Need(!Directory.Exists(Join(dir,"Session")),Ui.T("Сначала нажмите «Восстановить файлы» в лаунчере и закройте его."));
         foreach(var p in Directory.GetFileSystemEntries(dir)){
             Plain(p);
-            Need(File.Exists(p)&&Known.Contains(Path.GetFileName(p),StringComparer.OrdinalIgnoreCase),"В папке мода есть дополнительный файл. Сохраните его отдельно. "+p);
+            Need(File.Exists(p)&&Known.Contains(Path.GetFileName(p),StringComparer.OrdinalIgnoreCase),Ui.T("В папке мода есть дополнительный файл. Сохраните его отдельно. ")+p);
         }
     }
     static void ClearOwned(string path,string game){
         string name=Path.GetFileName(path);
         Need(Path.GetDirectoryName(Path.GetFullPath(path)).Equals(game,StringComparison.OrdinalIgnoreCase)&&
-             Regex.IsMatch(name,@"^Remastered\.(new|old)-[0-9a-f]{32}$"),"Недопустимый временный путь.");
+             Regex.IsMatch(name,@"^Remastered\.(new|old)-[0-9a-f]{32}$"),Ui.T("Недопустимый временный путь."));
         Plain(path);
         foreach(var file in Known.Concat(new[]{"BuildMaps.dll"})){
             string p=Join(path,file);Plain(p);File.Delete(p);
@@ -87,42 +87,42 @@ partial class Mod {
     }
     internal static void Check(string game,bool remove){
         string target=Join(game,Folder);
-        Need(!Running("WALL-E-Launcher"),"Закройте лаунчер и дождитесь завершения восстановления.");
+        Need(!Running("WALL-E-Launcher"),Ui.T("Закройте лаунчер и дождитесь завершения восстановления."));
         Plain(game);Plain(target);
         if(Directory.Exists(target))CheckContents(target);
-        else Need(!remove,"Мод в этой папке не найден.");
-        if(remove){Need(!Running("WALL-E"),"Закройте игру.");return;}
+        else Need(!remove,Ui.T("Мод в этой папке не найден."));
+        if(remove){Need(!Running("WALL-E"),Ui.T("Закройте игру."));return;}
         Validate(game,true);
         Inspect(game);
         Verify(Join(game,@"DATAS\P_WALLE.DPC"),WallHash);Verify(Join(game,@"DATAS\P_EVE.DPC"),EveHash);
-        Need(new DriveInfo(Path.GetPathRoot(game)).AvailableFreeSpace>1550L*1024*1024,"Для установки нужно 1 550 МиБ свободного места.");
+        Need(new DriveInfo(Path.GetPathRoot(game)).AvailableFreeSpace>1550L*1024*1024,Ui.T("Для установки нужно 1 550 МиБ свободного места."));
     }
     internal static void Install(string game,bool remove,Action<int,string> report,string expected){
-        Need(remove || Inspect(game).Token==expected,"Выбранная версия игры изменилась. Откройте установщик ещё раз.");
+        Need(remove || Inspect(game).Token==expected,Ui.T("Выбранная версия игры изменилась. Откройте установщик ещё раз."));
         string target=Join(game,Folder);
         string temp=target+".new-"+Guid.NewGuid().ToString("N"),previous=target+".old-"+Guid.NewGuid().ToString("N");
         using(var guard=new System.Threading.Mutex(false,@"Local\WALL-E-Remastered-Install-014")){
             bool locked;
             try{locked=guard.WaitOne(0);}catch(System.Threading.AbandonedMutexException){locked=true;}
-            Need(locked,"Установка уже выполняется.");
+            Need(locked,Ui.T("Установка уже выполняется."));
             bool staged=false,backed=false;
             try{
-                report(2,"Проверяем версию и файлы игры");
+                report(2,Ui.T("Проверяем версию и файлы игры"));
                 Check(game,remove);
                 if(!remove){
                     var ed=Inspect(game);
-                    Need(ed.Token==expected,"Изменилась версия игры.");
+                    Need(ed.Token==expected,Ui.T("Изменилась версия игры."));
                     Directory.CreateDirectory(temp);staged=true;
                     Put(Join(temp,BindingFile),Encoding.ASCII.GetBytes(ed.Token));
                     Extract("launcher",Join(temp,LauncherName));Extract("renderer",Join(temp,"WalleSoft.dll"));
                     Extract("readme",Join(temp,"README.md"));Verify(Join(temp,"WalleSoft.dll"),RendererHash);
-                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.23.2"));
+                    Put(Join(temp,Marker),Encoding.ASCII.GetBytes("WALL-E Remastered | "+ed.Kind+" | 0.23.3"));
                     Bake(game,temp,report);
                     Validate(game,true);
-                    Need(Inspect(game).Token==expected,"Во время установки изменился WALL-E.exe.");
+                    Need(Inspect(game).Token==expected,Ui.T("Во время установки изменился WALL-E.exe."));
                 }
-                report(96,remove?"Удаляем компоненты мода":"Устанавливаем лаунчер и графический модуль");
-                Need(!Running("WALL-E-Launcher")&&!Running("WALL-E"),"Игра или лаунчер открылись во время установки. Закройте их и повторите попытку.");
+                report(96,remove?Ui.T("Удаляем компоненты мода"):Ui.T("Устанавливаем лаунчер и графический модуль"));
+                Need(!Running("WALL-E-Launcher")&&!Running("WALL-E"),Ui.T("Игра или лаунчер открылись во время установки. Закройте их и повторите попытку."));
                 if(Directory.Exists(target)){CheckContents(target);Directory.Move(target,previous);backed=true;}
                 bool movedPack=false;
                 try{
@@ -152,7 +152,7 @@ partial class Mod {
     }
     internal static string Link(string desktop,string game,bool remove){
         var exe=Join(Join(game,Folder),LauncherName);
-        if(!remove)Need(File.Exists(exe)&&Ours(Path.GetDirectoryName(exe)),"Проверьте папку мода.");
+        if(!remove)Need(File.Exists(exe)&&Ours(Path.GetDirectoryName(exe)),Ui.T("Проверьте папку мода."));
         dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
         try{
             string free=null;
@@ -172,11 +172,11 @@ partial class Mod {
                 free=file;break;
             }
             if(remove)return "";
-            Need(free!=null,"Имена ярлыков уже заняты.");
+            Need(free!=null,Ui.T("Имена ярлыков уже заняты."));
             dynamic link=shell.CreateShortcut(free);
             link.TargetPath=exe;link.WorkingDirectory=Path.GetDirectoryName(exe);link.IconLocation=exe+",0";link.Arguments="";
             link.Description=ed.Other?"WALL-E Remastered | PC":ed.Dvd?"WALL-E Remastered | DVD RU":"WALL-E Remastered | Steam 331750";link.Save();Marshal.FinalReleaseComObject(link);
-            Need(File.Exists(free),"Не удалось создать ярлык.");
+            Need(File.Exists(free),Ui.T("Не удалось создать ярлык."));
             return free;
         }finally{Marshal.FinalReleaseComObject(shell);}
     }

@@ -14,15 +14,15 @@ partial class Mod {
     internal static string HashFile(string p){using(var h=SHA256.Create())using(var f=File.OpenRead(p))return Hex(h.ComputeHash(f));}
     internal static void Need(bool ok,string msg){if(!ok)throw new InvalidDataException(msg);}
     internal static void Plain(string path){
-        if(File.Exists(path)||Directory.Exists(path))Need((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0,"Ссылка вместо файла или папки. Проверьте путь "+path);
+        if(File.Exists(path)||Directory.Exists(path))Need((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0,Ui.T("Ссылка вместо файла или папки. Проверьте путь ")+path);
     }
     internal static void Verify(string p,string hash){
-        Plain(p); Need(File.Exists(p)&&HashFile(p)==hash,"Файл отсутствует или отличается от поддерживаемой версии игры. Проверьте "+p);
+        Plain(p); Need(File.Exists(p)&&HashFile(p)==hash,Ui.T("Файл отсутствует или отличается от поддерживаемой версии игры. Проверьте ")+p);
     }
     internal static void VerifyBank(string file){
         Plain(file);
         string digest=HashFile(file);
-        Need(digest==BankHash||digest==SteamBankHash,"Ошибка проверки surfaces.bin. Переустановите мод для своей версии игры.");
+        Need(digest==BankHash||digest==SteamBankHash,Ui.T("Ошибка проверки surfaces.bin. Переустановите мод для своей версии игры."));
     }
     internal static bool Running(string name){var list=Process.GetProcessesByName(name);foreach(var p in list)p.Dispose();return list.Length!=0;}
     internal static string Shaders(string game){return Join(Directory.GetParent(game).FullName,@"LIBPC_Common\shaders");}
@@ -32,14 +32,14 @@ partial class Mod {
     }
     internal const string DvdHash="0be82bb83bfdbf6c32ce0b0d26a72cf87bc811396bfe724debd2f4293732681d",DvdLibrary="d92738f15910196f9ff6bec5f645c3e3ea1dd1bf52f03a0d7cb0b6eb4697dd3d";
     internal static void Validate(string game,bool stock){
-        Need(Environment.Is64BitOperatingSystem,"Требуется 64-разрядная версия Windows.");
-        Need(!Running("WALL-E"),"Сначала закройте WALL-E.");
-        Need(game.Length<174,"Слишком длинный путь. Переместите игру в папку с более коротким путём.");
+        Need(Environment.Is64BitOperatingSystem,Ui.T("Требуется 64-разрядная версия Windows."));
+        Need(!Running("WALL-E"),Ui.T("Сначала закройте WALL-E."));
+        Need(game.Length<174,Ui.T("Слишком длинный путь. Переместите игру в папку с более коротким путём."));
         Plain(game);Plain(Directory.GetParent(game).FullName);
         if(!stock)return;
         var sh=Shaders(game);Plain(Directory.GetParent(sh).FullName);Plain(sh);
         var dx=Join(game,"d3d9.dll");
-        Need(!File.Exists(dx)&&!Directory.Exists(dx),"Рядом с игрой уже есть d3d9.dll. Восстановите предыдущий сеанс или отключите другой графический мод.");
+        Need(!File.Exists(dx)&&!Directory.Exists(dx),Ui.T("Рядом с игрой уже есть d3d9.dll. Восстановите предыдущий сеанс или отключите другой графический мод."));
         foreach(var p in Patches())Verify(Join(sh,p[0]),p[1]);
     }
     internal static bool Writable(string dir){
@@ -50,12 +50,12 @@ partial class Mod {
         using(var f=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.Write(bytes,0,bytes.Length);f.Flush(true);}
     }
     internal static byte[] Archive(string file,string hash){
-        var a=File.ReadAllBytes(file);Need(Hash(a)==hash,"Отличается архив игры. Проверьте исходные файлы игры. "+file);return a;
+        var a=File.ReadAllBytes(file);Need(Hash(a)==hash,Ui.T("Отличается архив игры. Проверьте исходные файлы игры. ")+file);return a;
     }
     internal static int I(byte[] a,int i){return BitConverter.ToInt32(a,i);}
     internal static uint U(byte[] a,int i){return BitConverter.ToUInt32(a,i);}
     internal static void ReadDpc(byte[] a,Func<uint,uint,bool> select,Action<uint,byte[]> found,int limit=32*1024*1024){
-        const string error="Неверная структура игрового архива.";
+        string error=Ui.T("Неверная структура игрового архива.");
         Need(a.Length>=2048&&I(a,260)>=0&&I(a,260)<=(2048-288)/24,error);
         int start=2048;
         for(int block=0;block<I(a,260);block++){
